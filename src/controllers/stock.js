@@ -1745,7 +1745,7 @@ module.exports = {
         const dokumen = `uploads/${req.file.filename}`
         const findStock = await stock.findByPk(no)
         if (findStock) {
-          if (findStock.no_asset && findStock.no_asset !== '' && findStock.type_asset !== 'additional') {
+          if (findStock.no_asset && findStock.no_asset !== '' && findStock.status_doc !== 1) {
             const send = {
               path: dokumen,
               no_asset: findStock.no_asset,
