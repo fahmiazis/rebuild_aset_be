@@ -213,7 +213,7 @@ module.exports = {
     try {
       const findGr = await asset.findAll({ where: { status: '100' } })
       console.log(findGr)
-      return response('success get and running cron king', { findGr })
+      return response('success get and running cron', { findGr })
     } catch (error) {
       return response(res, error.message, {}, 500, false)
     }
