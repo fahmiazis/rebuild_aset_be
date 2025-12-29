@@ -73,6 +73,8 @@ app.use('/apk', authMiddleware, apkRoute)
 app.use('/edot', authMiddleware, edotRoute)
 app.use('/status-stock', authMiddleware, statusStockRoute)
 
+require('./cron/all.cron')
+
 app.get('*', (req, res) => {
   response(res, 'Error route not found', {}, 404, false)
 })
