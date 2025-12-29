@@ -1209,7 +1209,7 @@ module.exports = {
         // area: joi.string(),
         // tanggal: joi.string(),
         // no_doc: joi.string(),
-        no_asset: joi.string(),
+        no_asset: joi.string().allow(''),
         // nama_asset: joi.string(),
         // kode_plant: joi.string(),
         keterangan: joi.string().allow(''),
@@ -1227,7 +1227,8 @@ module.exports = {
       if (error) {
         return response(res, 'Error', { error: error.message }, 401, false)
       } else {
-        if (results.no_asset) {
+        const findId = await stock.findByPk(id)
+        if (results.no_asset && findId.status_doc !== 1) {
           const result = await asset.findAll({
             where:
                 {
@@ -1744,7 +1745,7 @@ module.exports = {
         const dokumen = `uploads/${req.file.filename}`
         const findStock = await stock.findByPk(no)
         if (findStock) {
-          if (findStock.no_asset !== undefined && findStock.no_asset !== null && findStock.no_asset !== '') {
+          if (findStock.no_asset && findStock.no_asset !== '' && findStock.type_asset !== 'additional') {
             const send = {
               path: dokumen,
               no_asset: findStock.no_asset,
@@ -2239,6 +2240,7 @@ module.exports = {
           const data = {
             kode_plant: kode,
             area: dataBody.area,
+            no_asset: dataBody.no_asset,
             deskripsi: dataBody.deskripsi,
             merk: dataBody.merk,
             satuan: dataBody.satuan,
@@ -2257,7 +2259,8 @@ module.exports = {
             status_reject: findStock.status_reject,
             history: findStock.history,
             id_applicant: findStock.id_applicant,
-            no_stock: findStock.no_stock
+            no_stock: findStock.no_stock,
+            type_asset: 'additional'
           }
           const createStock = await stock.create(data)
           if (findStock && createStock) {
@@ -2279,6 +2282,7 @@ module.exports = {
         })
       } else {
         const schema = joi.object({
+          no_asset: joi.string().allow(''),
           area: joi.string().allow(''),
           kode_plant: joi.string().allow(''),
           keterangan: joi.string().allow(''),
@@ -2335,6 +2339,7 @@ module.exports = {
             const data = {
               kode_plant: kode,
               area: results.area,
+              no_asset: results.no_asset,
               deskripsi: results.deskripsi,
               merk: results.merk,
               satuan: results.satuan,
@@ -2346,7 +2351,8 @@ module.exports = {
               status_fisik: results.status_fisik,
               tanggalStock: moment().format('L'),
               status_doc: 1,
-              status_app: null
+              status_app: null,
+              type_asset: 'additional'
             }
             if (findStock) {
             // if (findStock.no_stock !== null) {
