@@ -2076,9 +2076,9 @@ module.exports = {
               status_reject: null,
               pic_aset: name,
               isreject: null,
-              nilai_buku: findAset.nilai_buku ? findAset.nilai_buku : 0,
-              nilai_acquis: findAset.nilai_acquis ? findAset.nilai_acquis : 0,
-              accum_dep: findAset.accum_dep ? findAset.accum_dep : 0,
+              nilai_buku: !findAset.nilai_buku ? 0 : findAset.nilai_buku,
+              nilai_acquis: !findAset.nilai_acquis ? 0 : findAset.nilai_acquis,
+              accum_dep: !findAset.accum_dep ? 0 : findAset.accum_dep,
               history: `${findStock[i].history}, submit aset by ${name} at ${moment().format('DD/MM/YYYY h:mm a')}`
             }
             await find.update(data)
