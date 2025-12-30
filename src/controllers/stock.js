@@ -1229,24 +1229,25 @@ module.exports = {
       } else {
         const findId = await stock.findByPk(id)
         if (results.no_asset && findId.status_doc !== 1) {
-          const result = await asset.findAll({
-            where:
-                {
-                  no_asset: results.no_asset,
-                  [Op.not]: { id: id }
-                }
-          })
-          if (result.length > 0) {
-            return response(res, 'no asset already use', {}, 400, false)
+          // const result = await asset.findAll({
+          //   where:
+          //     {
+          //       no_asset: results.no_asset,
+          //       [Op.not]: { id: id }
+          //     }
+          // })
+          // if (result.length > 0) {
+          //   return response(res, 'no asset already use', {}, 400, false)
+          // } else {
+          // const result = await asset.findByPk(id)
+          const result = await stock.findByPk(id)
+          if (result) {
+            await result.update(results)
+            return response(res, 'successfully update asset', { result })
           } else {
-            const result = await asset.findByPk(id)
-            if (result) {
-              await result.update(results)
-              return response(res, 'successfully update asset', { result })
-            } else {
-              return response(res, 'failed update asset', {}, 404, false)
-            }
+            return response(res, 'failed update asset', {}, 404, false)
           }
+          // }
         } else {
           const result = await stock.findByPk(id)
           if (result) {
