@@ -995,7 +995,7 @@ module.exports = {
           })
           const pageInfo = pagination('/stock/get', req.query, page, limit, result.count)
           if (result) {
-            return response(res, 'list asset', { result, pageInfo, dataDepo: [] })
+            return response(res, 'list asset', { result, pageInfo, dataDepo: [], dataAset: [] })
           } else {
             return response(res, 'failed to get stock', {}, 404, false)
           }
@@ -1014,6 +1014,7 @@ module.exports = {
           })
           if (findDepo.length > 0) {
             const hasil = []
+            const cekAset = []
             for (let i = 0; i < findDepo.length; i++) {
               const result = await stock.findAll({
                 where: {
@@ -1071,6 +1072,19 @@ module.exports = {
                 group: ['stock.no_stock'],
                 distinct: true
               })
+              const findAset = await asset.findOne({
+                where: {
+                  [Op.and]: [
+                    { kode_plant: findDepo[i].kode_plant },
+                    { [Op.not]: { grouping: null } }
+                  ]
+                },
+                attributes: ['id', 'kode_plant', 'cost_center', 'no_asset', 'grouping']
+              })
+              if (findAset) {
+                cekAset.push(findAset)
+              }
+
               if (result.length > 0) {
                 for (let j = 0; j < result.length; j++) {
                   hasil.push(result[j])
@@ -1080,11 +1094,11 @@ module.exports = {
             if (hasil.length > 0) {
               const result = { rows: hasil, count: hasil.length }
               const pageInfo = pagination('/stock/get', req.query, page, limit, result.count)
-              return response(res, 'list stock', { result, pageInfo, dataDepo: findDepo })
+              return response(res, 'list stock', { result, pageInfo, dataDepo: findDepo, dataAset: cekAset })
             } else {
               const result = { rows: hasil, count: 0 }
               const pageInfo = pagination('/stock/get', req.query, page, limit, result.count)
-              return response(res, 'list stock', { result, pageInfo, dataDepo: findDepo })
+              return response(res, 'list stock', { result, pageInfo, dataDepo: findDepo, dataAset: cekAset })
             }
           } else {
             return response(res, 'failed get data stock', {}, 404, false)
@@ -1147,7 +1161,7 @@ module.exports = {
           })
           const pageInfo = pagination('/stock/get', req.query, page, limit, result.count.length)
           if (result) {
-            return response(res, 'list stock', { result, pageInfo, dataDepo: [] })
+            return response(res, 'list stock', { result, pageInfo, dataDepo: [], dataAset: [] })
           } else {
             return response(res, 'failed get data stock', {}, 404, false)
           }
