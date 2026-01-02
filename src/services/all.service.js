@@ -6,9 +6,9 @@ const SAP_PROD_URL = 'http://prdhana.nabatigroup.com:8000'
 const SAP_PROD_CLIENT = 300
 
 module.exports = {
-  syncAssetAll: async (req, res) => {
+  syncAssetAll: async () => {
     try {
-      req.setTimeout(1000 * 60 * 60)
+      // req.setTimeout(1000 * 60 * 60)
       const timeSync1 = moment().format('L').split('/')
       const time = timeSync1
 
@@ -43,12 +43,12 @@ module.exports = {
       const data = findApi.data
 
       if (!data || data.length === 0) {
-        return response(res, 'failed sync asset, no data', {}, 404, false)
+        return response('failed sync asset, no data')
       }
 
       const findDepo = await depo.findAll()
       if (findDepo.length === 0) {
-        return response(res, 'failed sync asset, no depo data', {}, 404, false)
+        return response('failed sync asset, no depo data')
       }
 
       // FIX: Ambil SEMUA field dari existing assets, bukan cuma no_asset & status
@@ -199,14 +199,14 @@ module.exports = {
         }
       }
 
-      return response(res, 'success sync asset', {
+      return response('success sync asset', {
         updatedGr: cekGr,
         totalProcessed: finalBulk.length,
         totalGrChecked: findGr.length
       })
     } catch (error) {
       console.error('Error sync asset:', error)
-      return response(res, error.message, {}, 500, false)
+      return response(error.message)
     }
   },
   test: async (req, res) => {
