@@ -1159,7 +1159,7 @@ module.exports = {
             group: ['stock.no_stock'],
             distinct: true
           })
-          const findAset = await asset.findOne({
+          const findAset = await asset.findAll({
             where: {
               [Op.and]: [
                 { [Op.not]: { grouping: null } }
