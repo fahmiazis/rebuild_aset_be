@@ -113,15 +113,10 @@ module.exports = {
                     { no_doc: { [Op.like]: `%${searchValue}%` } },
                     { tanggal: { [Op.like]: `%${searchValue}%` } },
                     { nama_asset: { [Op.like]: `%${searchValue}%` } },
-                    { nilai_acquis: { [Op.like]: `%${searchValue}%` } },
-                    { accum_dep: { [Op.like]: `%${searchValue}%` } },
-                    { nilai_buku: { [Op.like]: `%${searchValue}%` } },
                     { kode_plant: { [Op.like]: `%${searchValue}%` } },
                     { cost_center: { [Op.like]: `%${searchValue}%` } },
                     { area: { [Op.like]: `%${searchValue}%` } },
                     { merk: { [Op.like]: `%${searchValue}%` } },
-                    { satuan: { [Op.like]: `%${searchValue}%` } },
-                    { unit: { [Op.like]: `%${searchValue}%` } },
                     { lokasi: { [Op.like]: `%${searchValue}%` } },
                     { kategori: { [Op.like]: `%${searchValue}%` } }
                   ]
@@ -151,6 +146,14 @@ module.exports = {
           return response(res, 'failed to get aset', {}, 404, false)
         }
       } else {
+        const incPict = tipe !== 'master' && {
+          include: [
+            {
+              model: path,
+              as: 'pict'
+            }
+          ]
+        }
         const result = await asset.findAndCountAll({
           where: {
             // [Op.or]: [
@@ -163,18 +166,11 @@ module.exports = {
               {
                 [Op.or]: [
                   { no_asset: { [Op.like]: `%${searchValue}%` } },
-                  { no_doc: { [Op.like]: `%${searchValue}%` } },
-                  { tanggal: { [Op.like]: `%${searchValue}%` } },
                   { nama_asset: { [Op.like]: `%${searchValue}%` } },
-                  { nilai_acquis: { [Op.like]: `%${searchValue}%` } },
-                  { accum_dep: { [Op.like]: `%${searchValue}%` } },
-                  { nilai_buku: { [Op.like]: `%${searchValue}%` } },
                   { kode_plant: { [Op.like]: `%${searchValue}%` } },
                   { cost_center: { [Op.like]: `%${searchValue}%` } },
                   { area: { [Op.like]: `%${searchValue}%` } },
                   { merk: { [Op.like]: `%${searchValue}%` } },
-                  { satuan: { [Op.like]: `%${searchValue}%` } },
-                  { unit: { [Op.like]: `%${searchValue}%` } },
                   { lokasi: { [Op.like]: `%${searchValue}%` } },
                   { kategori: { [Op.like]: `%${searchValue}%` } }
                 ]
@@ -189,12 +185,7 @@ module.exports = {
               // }
             ]
           },
-          include: [
-            {
-              model: path,
-              as: 'pict'
-            }
-          ],
+          incPict,
           order: [[sortValue, 'DESC']],
           limit: limit,
           offset: (page - 1) * limit
