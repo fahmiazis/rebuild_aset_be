@@ -1159,9 +1159,18 @@ module.exports = {
             group: ['stock.no_stock'],
             distinct: true
           })
+          const findAset = await asset.findOne({
+            where: {
+              [Op.and]: [
+                { [Op.not]: { grouping: null } }
+              ]
+            },
+            attributes: ['id', 'kode_plant', 'cost_center', 'no_asset', 'grouping']
+          })
+          const findDepo = await depo.findAll()
           const pageInfo = pagination('/stock/get', req.query, page, limit, result.count.length)
           if (result) {
-            return response(res, 'list stock', { result, pageInfo, dataDepo: [], dataAset: [] })
+            return response(res, 'list stock', { result, pageInfo, dataDepo: findDepo, dataAset: findAset })
           } else {
             return response(res, 'failed get data stock', {}, 404, false)
           }
