@@ -286,7 +286,7 @@ module.exports = {
                   [Op.and]: [
                     area === 'all' ? { [Op.or]: listCenter } : { cost_center: area },
                     depoExclude.find(x => x.cost_center === detailUser.kode_plant) === undefined
-                      ? detailUser.status_it === null
+                      ? detailUser.status_it !== 'it'
                         ? {
                           [Op.or]: [
                             { kategori: { [Op.ne]: 'IT' } },
@@ -333,7 +333,7 @@ module.exports = {
               [Op.and]: [
                 area === 'all' ? { [Op.or]: listData } : { cost_center: area },
                 depoExclude.find(x => x.cost_center === detailUser.kode_plant) === undefined
-                  ? detailUser.status_it === null
+                  ? detailUser.status_it !== 'it'
                     ? {
                       [Op.or]: [
                         { kategori: { [Op.ne]: 'IT' } },

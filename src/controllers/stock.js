@@ -91,7 +91,7 @@ module.exports = {
                 partArea === 'all' ? { cost_center: findArea.cost_center } : { cost_center: partArea },
                 kode.length > 4 && depoExclude.find(x => x.cost_center === detailUser.kode_plant) === undefined
                   ? (
-                    detailUser.status_it === null
+                    detailUser.status_it !== 'it'
                       ? {
                         [Op.or]: [
                           { kategori: { [Op.ne]: 'IT' } },
@@ -124,7 +124,7 @@ module.exports = {
                   partArea === 'all' ? { cost_center: findArea.cost_center } : { cost_center: partArea },
                   kode.length > 4 && depoExclude.find(x => x.cost_center === detailUser.kode_plant) === undefined
                     ? (
-                      detailUser.status_it === null
+                      detailUser.status_it !== 'it'
                         ? {
                           [Op.or]: [
                             { kategori: { [Op.ne]: 'IT' } },
@@ -148,7 +148,7 @@ module.exports = {
                     partArea === 'all' ? { cost_center: findArea.cost_center } : { cost_center: partArea },
                     kode.length > 4 && depoExclude.find(x => x.cost_center === detailUser.kode_plant) === undefined
                       ? (
-                        detailUser.status_it === null
+                        detailUser.status_it !== 'it'
                           ? {
                             [Op.or]: [
                               { kategori: { [Op.ne]: 'IT' } },
