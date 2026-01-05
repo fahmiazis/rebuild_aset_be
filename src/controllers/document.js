@@ -818,5 +818,36 @@ module.exports = {
     } catch (error) {
       return response(res, error.message, {}, 500, false)
     }
+  },
+  deleteDocUnder: async (req, res) => {
+    try {
+      const date = moment('2025-12-01').format()
+      const findDoc = await docUser.findAll({
+        where: {
+          createdAt: {
+            [Op.lt]: date
+          }
+        }
+      })
+      if (findDoc.length > 0) {
+        const cek = []
+        for (let i = 0; i < findDoc.length; i++) {
+          const findId = await docUser.findByPk(findDoc[i].id)
+          if (findId) {
+            await findId.destroy()
+            cek.push(findId)
+          }
+        }
+        if (cek.length) {
+          return response(res, 'success delete document', { findDoc, cek })
+        } else {
+          return response(res, 'success delete document', { findDoc })
+        }
+      } else {
+        return response(res, 'failed to get document user', {}, 404, false)
+      }
+    } catch (error) {
+      return response(res, error.message, {}, 500, false)
+    }
   }
 }

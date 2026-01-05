@@ -21,4 +21,6 @@ route.get('/detail', dokumen.getDetailDocument)
 route.get('/detail/name/:id', dokumen.getDetailId)
 route.get('/template', dokumen.getTempDocument)
 
+route.delete('/delete-under', dokumen.deleteDocUnder)
+
 module.exports = route
