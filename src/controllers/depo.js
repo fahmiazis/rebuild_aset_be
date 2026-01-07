@@ -47,7 +47,8 @@ module.exports = {
         pic_tax: joi.string().allow(''),
         pic_purchasing: joi.string().allow(''),
         asman_ho: joi.string().allow(''),
-        manager_ho: joi.string().allow('')
+        manager_ho: joi.string().allow(''),
+        pic_it: joi.string().allow('')
       })
       const { value: results, error } = schema.validate(req.body)
       if (error) {
@@ -122,7 +123,8 @@ module.exports = {
         pic_tax: joi.string().allow(''),
         pic_purchasing: joi.string().allow(''),
         asman_ho: joi.string().allow(''),
-        manager_ho: joi.string().allow('')
+        manager_ho: joi.string().allow(''),
+        pic_it: joi.string().allow('')
       })
       const { value: results, error } = schema.validate(req.body)
       if (error) {
@@ -260,8 +262,6 @@ module.exports = {
               { status_area: { [Op.like]: `%${searchValue}%` } },
               { cost_center: { [Op.like]: `%${searchValue}%` } },
               { profit_center: { [Op.like]: `%${searchValue}%` } },
-              { kode_sap_1: { [Op.like]: `%${searchValue}%` } },
-              { kode_sap_2: { [Op.like]: `%${searchValue}%` } },
               { kode_plant: { [Op.like]: `%${searchValue}%` } },
               { nama_nom: { [Op.like]: `%${searchValue}%` } },
               { nama_om: { [Op.like]: `%${searchValue}%` } },
@@ -277,7 +277,8 @@ module.exports = {
               { pic_tax: { [Op.like]: `%${searchValue}%` } },
               { pic_purchasing: { [Op.like]: `%${searchValue}%` } },
               { asman_ho: { [Op.like]: `%${searchValue}%` } },
-              { manager_ho: { [Op.like]: `%${searchValue}%` } }
+              { manager_ho: { [Op.like]: `%${searchValue}%` } },
+              { pic_it: { [Op.like]: `%${searchValue}%` } }
             ]
           },
           order: [[sortValue, 'ASC']],
@@ -360,6 +361,7 @@ module.exports = {
             'PIC Finance',
             'PIC Tax',
             'PIC Purchasing',
+            'PIC IT',
             'Asman HO',
             'Manager HO'
           ]
@@ -469,8 +471,9 @@ module.exports = {
                   pic_finance: dataDepo[19],
                   pic_tax: dataDepo[20],
                   pic_purchasing: dataDepo[21],
-                  asman_ho: dataDepo[22],
-                  manager_ho: dataDepo[23]
+                  pic_it: dataDepo[22],
+                  asman_ho: dataDepo[23],
+                  manager_ho: dataDepo[24]
                 }
                 const select = await depo.findOne({
                   where: {
@@ -543,6 +546,7 @@ module.exports = {
           'PIC Finance',
           'PIC Tax',
           'PIC Purchasing',
+          'PIC IT',
           'Asman HO',
           'Manager HO'
         ]
@@ -569,6 +573,7 @@ module.exports = {
           'pic_finance',
           'pic_tax',
           'pic_purchasing',
+          'pic_it',
           'asman_ho',
           'manager_ho'
         ]

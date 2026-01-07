@@ -1364,7 +1364,9 @@ module.exports = {
                 kategori: null,
                 no_doc: findId.no_stock,
                 struktur: getApp[i].struktur,
-                id_role: findRole.find(item => item.name === getApp[i].jabatan).nomor
+                way_app: getApp[i].way_app,
+                id_role: findRole.find(item => item.name === getApp[i].jabatan).nomor,
+                status_view: getApp[i].status_view
               }
               if (getDepo.kode_plant.split('').length > 4 && getDepo.nama_asman === null && getApp[i].jabatan === 'Asisten Manager') {
                 hasil.push(1)

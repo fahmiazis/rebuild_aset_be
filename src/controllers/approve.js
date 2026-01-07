@@ -17,7 +17,8 @@ module.exports = {
         tipe: joi.string().required(),
         kode_plant: joi.string().required(),
         struktur: joi.string(),
-        way_app: joi.string()
+        way_app: joi.string(),
+        status_view: joi.string()
       })
       const { value: results, error } = schema.validate(req.body)
       if (error) {
@@ -189,7 +190,8 @@ module.exports = {
         tipe: joi.string().required(),
         kode_plant: joi.string().required(),
         struktur: joi.string(),
-        way_app: joi.string()
+        way_app: joi.string(),
+        status_view: joi.string()
       })
       const { value: results, error } = schema.validate(req.body)
       if (error) {

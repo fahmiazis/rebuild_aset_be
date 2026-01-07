@@ -1619,7 +1619,9 @@ module.exports = {
                 kategori: null,
                 no_doc: no,
                 struktur: getApp[i].struktur,
-                id_role: findAllRole.find(item => item.name === getApp[i].jabatan).nomor
+                way_app: getApp[i].way_app,
+                id_role: findAllRole.find(item => item.name === getApp[i].jabatan).nomor,
+                status_view: getApp[i].status_view
               }
               const make = await ttd.create(send)
               if (make) {

@@ -38,7 +38,8 @@ module.exports = (sequelize, DataTypes) => {
     pic_tax: DataTypes.STRING,
     pic_purchasing: DataTypes.STRING,
     asman_ho: DataTypes.STRING,
-    manager_ho: DataTypes.STRING
+    manager_ho: DataTypes.STRING,
+    pic_it: DataTypes.STRING
   }, {
     sequelize,
     modelName: 'depo'

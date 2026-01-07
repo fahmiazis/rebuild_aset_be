@@ -25,7 +25,8 @@ module.exports = (sequelize, DataTypes) => {
     tipe: DataTypes.STRING,
     kode_plant: DataTypes.STRING,
     struktur: DataTypes.STRING,
-    way_app: DataTypes.STRING
+    way_app: DataTypes.STRING,
+    status_view: DataTypes.STRING
   }, {
     sequelize,
     modelName: 'approve'

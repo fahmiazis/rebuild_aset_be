@@ -1130,7 +1130,9 @@ module.exports = {
                 kategori: getApp[i].kategori,
                 no_doc: no,
                 struktur: getApp[i].struktur,
-                id_role: findRole.find(item => item.name === getApp[i].jabatan).nomor
+                way_app: getApp[i].way_app,
+                id_role: findRole.find(item => item.name === getApp[i].jabatan).nomor,
+                status_view: getApp[i].status_view
                 // nama: cekApp ? getArea.fullname : null,
                 // status: cekApp ? 1 : null
               }
@@ -2780,6 +2782,7 @@ module.exports = {
                   }
                 })
                 if (getApp) {
+                  const findRole = await role.findAll()
                   const hasil = []
                   for (let i = 0; i < getApp.length; i++) {
                     const send = {
@@ -2787,7 +2790,11 @@ module.exports = {
                       jenis: getApp[i].jenis,
                       sebagai: getApp[i].sebagai,
                       kategori: null,
-                      no_doc: noTrans
+                      no_doc: noTrans,
+                      struktur: getApp[i].struktur,
+                      way_app: getApp[i].way_app,
+                      id_role: findRole.find(item => item.name === getApp[i].jabatan).nomor,
+                      status_view: getApp[i].status_view
                     }
                     const make = await ttd.create(send)
                     if (make) {
@@ -2795,257 +2802,179 @@ module.exports = {
                     }
                   }
                   if (hasil.length > 0) {
-                    const findEmail = await user.findOne({
-                      where: {
-                        user_level: 2
-                      }
-                    })
-                    if (findEmail) {
-                      let tableTd = ''
-                      const io = data.pr_items
-                      for (let i = 0; i < io.length; i++) {
-                        const element = `
-                        <tr>
-                          <td>${io.indexOf(io[i]) + 1}</td>
-                          <td>${noTrans}</td>
-                          <td>${io[i].name}</td>
-                          <td>${io[i].price}</td>
-                          <td>${io[i].qty}</td>
-                          <td>${findDepo === null || findDepo.kode_plant === undefined || findDepo.kode_plant === null ? data.prinfo.salespoint_code : findDepo.kode_plant}</td>
-                          <td>${findDepo === null || findDepo.cost_center === undefined || findDepo.cost_center === null ? data.prinfo.salespoint_code : findDepo.cost_center}</td>
-                          <td>${findDepo === null || findDepo.nama_area === undefined || findDepo.nama_area === null ? data.prinfo.salespoint_code : findDepo.nama_area}</td>
-                        </tr>`
-                        tableTd = tableTd + element
-                      }
-                      const mailOptions = {
-                        from: 'noreply_asset@pinusmerahabadi.co.id',
-                        replyTo: 'noreply_asset@pinusmerahabadi.co.id',
-                        // to: `${findEmail.email}`,
-                        to: `${emailAss}, ${emailAss2}`,
-                        subject: `Pengajuan Pengadaan Asset ${noTrans} `,
-                        html: `
-                        <head>
-                          <style type="text/css">
-                          body {
-                              display: flexbox;
-                              flex-direction: column;
-                          }
-                          .tittle {
-                              font-size: 15px;
-                          }
-                          .mar {
-                              margin-bottom: 20px;
-                          }
-                          .mar1 {
-                              margin-bottom: 10px;
-                          }
-                          .foot {
-                              margin-top: 20px;
-                              margin-bottom: 10px;
-                          }
-                          .foot1 {
-                              margin-bottom: 50px;
-                          }
-                          .position {
-                              display: flexbox;
-                              flex-direction: row;
-                              justify-content: left;
-                              margin-top: 10px;
-                          }
-                          table {
-                              font-family: "Lucida Sans Unicode", "Lucida Grande", "Segoe Ui";
-                              font-size: 12px;
-                          }
-                          .demo-table {
-                              border-collapse: collapse;
-                              font-size: 13px;
-                          }
-                          .demo-table th, 
-                          .demo-table td {
-                              border-bottom: 1px solid #e1edff;
-                              border-left: 1px solid #e1edff;
-                              padding: 7px 17px;
-                          }
-                          .demo-table th, 
-                          .demo-table td:last-child {
-                              border-right: 1px solid #e1edff;
-                          }
-                          .demo-table td:first-child {
-                              border-top: 1px solid #e1edff;
-                          }
-                          .demo-table td:last-child{
-                              border-bottom: 0;
-                          }
-                          caption {
-                              caption-side: top;
-                              margin-bottom: 10px;
-                          }
-                          
-                          /* Table Header */
-                          .demo-table thead th {
-                              background-color: #508abb;
-                              color: #FFFFFF;
-                              border-color: #6ea1cc !important;
-                              text-transform: uppercase;
-                          }
-                          
-                          /* Table Body */
-                          .demo-table tbody td {
-                              color: #353535;
-                          }
-                          
-                          .demo-table tbody tr:nth-child(odd) td {
-                              background-color: #f4fbff;
-                          }
-                          .demo-table tbody tr:hover th,
-                          .demo-table tbody tr:hover td {
-                              background-color: #ffffa2;
-                              border-color: #ffff0f;
-                              transition: all .2s;
-                          }
-                      </style>
-                        </head>
-                        <body>
-                            <div class="tittle mar">
-                                Dear Bapak/Ibu Divisi Asset,
-                            </div>
-                            <div class="tittle mar1">
-                                <div>Mohon untuk identifikasi barang yang akan diajukan berikut ini.</div>
-                            </div>
-                            <div class="position">
-                                <table class="demo-table">
-                                    <thead>
-                                        <tr>
-                                            <th>No</th>
-                                            <th>No Pengadaan</th>
-                                            <th>Description</th>
-                                            <th>Price</th>
-                                            <th>Qty</th>
-                                            <th>Kode Plant</th>
-                                            <th>Cost Ctr</th>
-                                            <th>Cost Ctr Name</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                      ${tableTd}
-                                    </tbody>
-                                </table>
-                            </div>
-                            <a href="https://aset.pinusmerahabadi.co.id/">Klik link berikut untuk akses web asset</a>
-                            <div class="tittle foot">
-                                Terima kasih,
-                            </div>
-                            <div class="tittle foot1">
-                                Regards,
-                            </div>
-                            <div class="tittle">
-                                Admin
-                            </div>
-                        </body>
-                        `
-                      }
-                      const sendEmail = await wrapMail.wrapedSendMail(mailOptions)
-                      if (sendEmail) {
-                        return response(res, 'Berhasil melakukan pengajuan io', { result: data })
-                      } else {
-                        return response(res, 'Berhasil melakukan pengajuan io')
-                      }
-                    } else {
-                      return response(res, 'Berhasil melakukan pengajuan io')
-                    }
-                    // const getTtd = await ttd.findAll({
+                    return response(res, 'success create io')
+                    // const findEmail = await user.findOne({
                     //   where: {
-                    //     no_doc: noTrans
+                    //     user_level: 2
                     //   }
                     // })
-                    // if (getTtd.length > 0) {
-                    //   const cekttd = []
-                    //   const authors = data.authors
-                    //   for (let i = 0; i < getTtd.length; i++) {
-                    //     if (getTtd[i].jabatan === 'area') {
-                    //       const name = authors.find(({ position }) => position === 'Area Operational Supervisor')
-                    //       if (name === undefined) {
-                    //         cekttd.push(1)
-                    //       } else {
-                    //         const data = {
-                    //           nama: name.name,
-                    //           status: 1
-                    //         }
-                    //         const findTtd = await ttd.findByPk(getTtd[i].id)
-                    //         if (findTtd) {
-                    //           await findTtd.update(data)
-                    //           cekttd.push(1)
-                    //         }
-                    //       }
-                    //     } else if (getTtd[i].jabatan === 'NOM') {
-                    //       const name = authors.find(({ position }) => position === 'National Operation Manager')
-                    //       if (name === undefined) {
-                    //         cekttd.push(1)
-                    //       } else {
-                    //         const data = {
-                    //           nama: name.name,
-                    //           status: 1
-                    //         }
-                    //         const findTtd = await ttd.findByPk(getTtd[i].id)
-                    //         if (findTtd) {
-                    //           await findTtd.update(data)
-                    //           cekttd.push(1)
-                    //         }
-                    //       }
-                    //     } else if (getTtd[i].jabatan === 'HEAD OF OPS') {
-                    //       const name = authors.find(({ position }) => position === 'Deputy Head Operation')
-                    //       if (name === undefined) {
-                    //         cekttd.push(1)
-                    //       } else {
-                    //         const data = {
-                    //           nama: name.name,
-                    //           status: 1
-                    //         }
-                    //         const findTtd = await ttd.findByPk(getTtd[i].id)
-                    //         if (findTtd) {
-                    //           await findTtd.update(data)
-                    //           cekttd.push(1)
-                    //         }
-                    //       }
-                    //     } else if (getTtd[i].jabatan === 'NFAM') {
-                    //       const name = authors.find(({ position }) => position === 'National Finance Accounting Manager')
-                    //       if (name === undefined) {
-                    //         cekttd.push(1)
-                    //       } else {
-                    //         const data = {
-                    //           nama: name.name,
-                    //           status: 1
-                    //         }
-                    //         const findTtd = await ttd.findByPk(getTtd[i].id)
-                    //         if (findTtd) {
-                    //           await findTtd.update(data)
-                    //           cekttd.push(1)
-                    //         }
-                    //       }
-                    //     }
+                    // if (findEmail) {
+                    //   let tableTd = ''
+                    //   const io = data.pr_items
+                    //   for (let i = 0; i < io.length; i++) {
+                    //     const element = `
+                    //     <tr>
+                    //       <td>${io.indexOf(io[i]) + 1}</td>
+                    //       <td>${noTrans}</td>
+                    //       <td>${io[i].name}</td>
+                    //       <td>${io[i].price}</td>
+                    //       <td>${io[i].qty}</td>
+                    //       <td>${findDepo === null || findDepo.kode_plant === undefined || findDepo.kode_plant === null ? data.prinfo.salespoint_code : findDepo.kode_plant}</td>
+                    //       <td>${findDepo === null || findDepo.cost_center === undefined || findDepo.cost_center === null ? data.prinfo.salespoint_code : findDepo.cost_center}</td>
+                    //       <td>${findDepo === null || findDepo.nama_area === undefined || findDepo.nama_area === null ? data.prinfo.salespoint_code : findDepo.nama_area}</td>
+                    //     </tr>`
+                    //     tableTd = tableTd + element
                     //   }
-                    //   if (cekttd.length > 0) {
-                    //     return response(res, 'berhasil melakukan pengajuan io', { result: data })
+                    //   const mailOptions = {
+                    //     from: 'noreply_asset@pinusmerahabadi.co.id',
+                    //     replyTo: 'noreply_asset@pinusmerahabadi.co.id',
+                    //     // to: `${findEmail.email}`,
+                    //     to: `${emailAss}, ${emailAss2}`,
+                    //     subject: `Pengajuan Pengadaan Asset ${noTrans} `,
+                    //     html: `
+                    //     <head>
+                    //       <style type="text/css">
+                    //       body {
+                    //           display: flexbox;
+                    //           flex-direction: column;
+                    //       }
+                    //       .tittle {
+                    //           font-size: 15px;
+                    //       }
+                    //       .mar {
+                    //           margin-bottom: 20px;
+                    //       }
+                    //       .mar1 {
+                    //           margin-bottom: 10px;
+                    //       }
+                    //       .foot {
+                    //           margin-top: 20px;
+                    //           margin-bottom: 10px;
+                    //       }
+                    //       .foot1 {
+                    //           margin-bottom: 50px;
+                    //       }
+                    //       .position {
+                    //           display: flexbox;
+                    //           flex-direction: row;
+                    //           justify-content: left;
+                    //           margin-top: 10px;
+                    //       }
+                    //       table {
+                    //           font-family: "Lucida Sans Unicode", "Lucida Grande", "Segoe Ui";
+                    //           font-size: 12px;
+                    //       }
+                    //       .demo-table {
+                    //           border-collapse: collapse;
+                    //           font-size: 13px;
+                    //       }
+                    //       .demo-table th,
+                    //       .demo-table td {
+                    //           border-bottom: 1px solid #e1edff;
+                    //           border-left: 1px solid #e1edff;
+                    //           padding: 7px 17px;
+                    //       }
+                    //       .demo-table th,
+                    //       .demo-table td:last-child {
+                    //           border-right: 1px solid #e1edff;
+                    //       }
+                    //       .demo-table td:first-child {
+                    //           border-top: 1px solid #e1edff;
+                    //       }
+                    //       .demo-table td:last-child{
+                    //           border-bottom: 0;
+                    //       }
+                    //       caption {
+                    //           caption-side: top;
+                    //           margin-bottom: 10px;
+                    //       }
+
+                    //       /* Table Header */
+                    //       .demo-table thead th {
+                    //           background-color: #508abb;
+                    //           color: #FFFFFF;
+                    //           border-color: #6ea1cc !important;
+                    //           text-transform: uppercase;
+                    //       }
+
+                    //       /* Table Body */
+                    //       .demo-table tbody td {
+                    //           color: #353535;
+                    //       }
+
+                    //       .demo-table tbody tr:nth-child(odd) td {
+                    //           background-color: #f4fbff;
+                    //       }
+                    //       .demo-table tbody tr:hover th,
+                    //       .demo-table tbody tr:hover td {
+                    //           background-color: #ffffa2;
+                    //           border-color: #ffff0f;
+                    //           transition: all .2s;
+                    //       }
+                    //   </style>
+                    //     </head>
+                    //     <body>
+                    //         <div class="tittle mar">
+                    //             Dear Bapak/Ibu Divisi Asset,
+                    //         </div>
+                    //         <div class="tittle mar1">
+                    //             <div>Mohon untuk identifikasi barang yang akan diajukan berikut ini.</div>
+                    //         </div>
+                    //         <div class="position">
+                    //             <table class="demo-table">
+                    //                 <thead>
+                    //                     <tr>
+                    //                         <th>No</th>
+                    //                         <th>No Pengadaan</th>
+                    //                         <th>Description</th>
+                    //                         <th>Price</th>
+                    //                         <th>Qty</th>
+                    //                         <th>Kode Plant</th>
+                    //                         <th>Cost Ctr</th>
+                    //                         <th>Cost Ctr Name</th>
+                    //                     </tr>
+                    //                 </thead>
+                    //                 <tbody>
+                    //                   ${tableTd}
+                    //                 </tbody>
+                    //             </table>
+                    //         </div>
+                    //         <a href="https://aset.pinusmerahabadi.co.id/">Klik link berikut untuk akses web asset</a>
+                    //         <div class="tittle foot">
+                    //             Terima kasih,
+                    //         </div>
+                    //         <div class="tittle foot1">
+                    //             Regards,
+                    //         </div>
+                    //         <div class="tittle">
+                    //             Admin
+                    //         </div>
+                    //     </body>
+                    //     `
+                    //   }
+                    //   const sendEmail = await wrapMail.wrapedSendMail(mailOptions)
+                    //   if (sendEmail) {
+                    //     return response(res, 'Berhasil melakukan pengajuan io', { result: data })
                     //   } else {
-                    //     return response(res, 'berhasil melakukan pengajuan io', { result: data })
+                    //     return response(res, 'Berhasil melakukan pengajuan io')
                     //   }
                     // } else {
-                    //   return response(res, 'berhasil melakukan pengajuan io', { result: data })
+                    //   return response(res, 'Berhasil melakukan pengajuan io')
                     // }
                   } else {
-                    return response(res, 'berhasil melakukan pengajuan io', { result: data })
+                    return response(res, 'failed create io, failed create approval')
                   }
                 } else {
-                  return response(res, 'berhasil melakukan pengajuan io', { result: data })
+                  return response(res, 'failed create io, failed get approval')
                 }
               } else {
-                return response(res, 'berhasil melakukan pengajuan io', { result: data })
+                return response(res, 'failed create io, failed create dokumen')
               }
             } else {
-              return response(res, 'berhasil melakukan pengajuan io', { result: data })
+              return response(res, 'failed create io, failed create data pengadaan')
             }
           } else {
-            return response(res, 'failed create data pengadaan')
+            return response(res, 'failed create io, failed get data pengadaan')
           }
         }
       } else {

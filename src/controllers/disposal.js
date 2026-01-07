@@ -423,7 +423,8 @@ module.exports = {
               { pic_purchasing: level === 6 ? fullname : 'undefined' },
               { nama_pic_2: level === 32 ? fullname : 'undefined' },
               { manager_ho: level === 27 ? fullname : 'undefined' },
-              { asman_ho: level === 26 ? fullname : 'undefined' }
+              { asman_ho: level === 26 ? fullname : 'undefined' },
+              { pic_it: level === 41 ? fullname : 'undefined' }
             ]
           }
         })
@@ -1233,7 +1234,9 @@ module.exports = {
                 kategori: null,
                 no_doc: no,
                 struktur: getApp[i].struktur,
-                id_role: findRole.find(item => item.name === getApp[i].jabatan).nomor
+                way_app: getApp[i].way_app,
+                id_role: findRole.find(item => item.name === getApp[i].jabatan).nomor,
+                status_view: getApp[i].status_view
               }
               const make = await ttd.create(send)
               if (make) {
@@ -3368,7 +3371,8 @@ module.exports = {
                   no_doc: no,
                   struktur: getApp[i].struktur,
                   way_app: getApp[i].way_app,
-                  id_role: findRole.find(item => item.name === getApp[i].jabatan).nomor
+                  id_role: findRole.find(item => item.name === getApp[i].jabatan).nomor,
+                  status_view: getApp[i].status_view
                 }
                 const make = await ttd.create(send)
                 if (make) {
