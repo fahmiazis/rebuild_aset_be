@@ -5270,9 +5270,9 @@ module.exports = {
               ]
             }
           })
-          const dataPembuat = getApproval.filter(item => item.sebagai === 'pembuat')
-          const dataPemeriksa = getApproval.filter(item => item.sebagai === 'pemeriksa' && item.jabatan !== 'asset')
-          const dataPenyetuju = getApproval.filter(item => item.sebagai === 'penyetuju')
+          const dataPembuat = getApproval.filter(item => item.sebagai === 'pembuat' && item.status_view !== 'hidden')
+          const dataPemeriksa = getApproval.filter(item => item.sebagai === 'pemeriksa' && item.status_view !== 'hidden')
+          const dataPenyetuju = getApproval.filter(item => item.sebagai === 'penyetuju' && item.status_view !== 'hidden')
           for (let x = 0; x < dataPembuat.length; x++) {
             pembuat += `${dataPembuat[x].jabatan}${x === (dataPembuat.length - 1) ? ';' : ', '}`
           }
