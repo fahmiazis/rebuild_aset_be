@@ -809,7 +809,7 @@ module.exports = {
                   if (findUser) {
                     return response(res, 'success get draft email nasional', { from: name, to: findUser, cc: temp, result: findDraft, findDepo, noLevel, cekCC, listData })
                   } else {
-                    return response(res, 'failed get emai4l', { findUser, noLevel }, 404, false)
+                    return response(res, 'failed get emai4l1', { findUser, noLevel }, 404, false)
                   }
                 }
               } else {
@@ -2069,7 +2069,7 @@ module.exports = {
                   if (findUser) {
                     return response(res, 'success get draft email nasional', { from: name, to: findUser, cc: temp, result: findDraft, findDepo })
                   } else {
-                    return response(res, 'failed get emai4l', { findUser }, 404, false)
+                    return response(res, 'failed get emai4l 2', { findUser }, 404, false)
                   }
                 }
               } else {

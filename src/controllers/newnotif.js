@@ -179,7 +179,7 @@ module.exports = {
               })
 
               if (findNotif) {
-                return response(res, 'success create newnotif', { findNotif, dataTo, tipe: tipe })
+                cekData.push(findNotif)
               } else {
                 const data = {
                   user: dataTo[i].username,
@@ -252,7 +252,7 @@ module.exports = {
             })
 
             if (findNotif) {
-              return response(res, 'success create newnotif', { findNotif })
+              return response(res, 'success create newnotif, notif telah tercreate', { findNotif })
             } else {
               const data = {
                 user: nameTo,
@@ -340,7 +340,7 @@ module.exports = {
       const fullname = req.user.fullname
       const kode = req.user.kode
       const level = req.user.level
-      const timeV1 = moment().startOf('month')
+      const timeV1 = moment().startOf('month').subtract(1, 'month')
       const timeV2 = moment().endOf('month').add(1, 'd')
       const { tipe } = req.query
       const findNotif = await newnotif.findAll({
