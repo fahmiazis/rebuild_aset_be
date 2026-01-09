@@ -2376,7 +2376,7 @@ module.exports = {
               // cc: 'pmaho_asset1@pinusmerahabadi.co.id, fahmi_aziz@pinusmerahabadi.co.id, noreplyofr@gmail.com',
               // to: 'noreplyofr@gmail.com',
               // cc: 'fahmi_aziz@pinusmerahabadi.co.id, fahmiazis797@gmail.com',
-              subject: `${subject}`,
+              subject: `(${nameTo}) ${subject}`,
               html: `
                   <head>
                   <style type="text/css">
