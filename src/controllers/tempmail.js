@@ -2177,6 +2177,7 @@ module.exports = {
             const cekNon = [proses, tipe, listData]
             let tableTd = ''
             const dataTo = nameTo === undefined ? '' : nameTo
+            const subjectFinal = `(${dataTo}) ${subject}`
             for (let i = 0; i < (tipe === 'stock' && proses === 'reminder' ? listData.length : tipe === 'stock' && proses !== 'reminder' ? 1 : findData.length); i++) {
               const data = findData[i]
               const dateData = tipe === 'pengadaan' ? data.tglIo : tipe === 'disposal' ? data.tanggalDis : tipe === 'mutasi' ? data.tanggalMut : tipe === 'user' ? data.updatedAt : data.tanggalStock
@@ -2376,7 +2377,7 @@ module.exports = {
               // cc: 'pmaho_asset1@pinusmerahabadi.co.id, fahmi_aziz@pinusmerahabadi.co.id, noreplyofr@gmail.com',
               // to: 'noreplyofr@gmail.com',
               // cc: 'fahmi_aziz@pinusmerahabadi.co.id, fahmiazis797@gmail.com',
-              subject: `(${dataTo}) ${subject}`,
+              subject: `${subjectFinal}`,
               html: `
                   <head>
                   <style type="text/css">
@@ -2497,9 +2498,9 @@ module.exports = {
             }
             const sendEmail = await wrapMail.wrapedSendMail(mailOptions)
             if (sendEmail) {
-              return response(res, 'success send email', { sendEmail, cekList, cekNon })
+              return response(res, 'success send email', { sendEmail, cekList, cekNon, subjectFinal })
             } else {
-              return response(res, 'gagal kirim email', { sendEmail, cekList, cekNon })
+              return response(res, 'gagal kirim email', { sendEmail, cekList, cekNon, subjectFinal })
             }
           } else {
             return response(res, 'failed send email1', { findData }, 404, false)
