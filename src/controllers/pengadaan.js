@@ -1,4 +1,4 @@
-const { email, approve, ttd, depo, pengadaan, document, docUser, role, user, assettemp, reservoir, asset, info_approval } = require('../models')
+const { email, approve, ttd, depo, pengadaan, document, docUser, role, user, assettemp, reservoir, asset, info_approval, detail_item } = require('../models')
 const joi = require('joi')
 const response = require('../helpers/response')
 const { Op } = require('sequelize')
@@ -655,7 +655,10 @@ module.exports = {
         no_ref: joi.string().allow(''),
         akta: joi.string().allow(''),
         start: joi.string().allow(''),
-        end: joi.string().allow('')
+        end: joi.string().allow(''),
+        type_ajuan: joi.string().allow(''),
+        list_cost_center: joi.string().allow(''),
+        list_nik: joi.string().allow('')
       })
       const { value: results, error } = schema.validate(req.body)
       if (error) {
@@ -691,11 +694,14 @@ module.exports = {
               jenis: results.jenis,
               akta: results.akta === '' ? null : results.akta,
               start: results.start === null || results.start === '' ? null : results.start,
-              end: results.end === null || results.end === '' ? null : results.end
+              end: results.end === null || results.end === '' ? null : results.end,
+              type_ajuan: results.type_ajuan ? results.type_ajuan : null,
+              list_cost_center: results.list_cost_center ? results.list_cost_center : null,
+              list_nik: results.list_nik ? results.list_nik : null
             }
             const sent = await pengadaan.create(data)
             if (sent) {
-              return response(res, 'success add cart king', { result: sent, results })
+              return response(res, 'success add cart', { result: sent, results })
             } else {
               return response(res, 'add cart failed2', {}, 404, false)
             }
@@ -722,7 +728,10 @@ module.exports = {
         no_ref: joi.string().allow(''),
         akta: joi.string().allow(''),
         start: joi.string().allow(''),
-        end: joi.string().allow('')
+        end: joi.string().allow(''),
+        type_ajuan: joi.string().allow(''),
+        list_cost_center: joi.string().allow(''),
+        list_nik: joi.string().allow('')
       })
       const { value: results, error } = schema.validate(req.body)
       if (error) {
@@ -754,7 +763,10 @@ module.exports = {
             no_ref: results.no_ref.replace(/_/g, '/'),
             akta: results.akta === '' ? null : results.akta,
             start: results.start === null || results.start === '' ? null : results.start,
-            end: results.end === null || results.end === '' ? null : results.end
+            end: results.end === null || results.end === '' ? null : results.end,
+            type_ajuan: results.type_ajuan ? results.type_ajuan : null,
+            list_cost_center: results.list_cost_center ? results.list_cost_center : null,
+            list_nik: results.list_nik ? results.list_nik : null
           }
           const findId = await pengadaan.findByPk(id)
           if (findId) {
@@ -4403,6 +4415,105 @@ module.exports = {
       } else {
         await info_approval.create(sendInfo)
         return response(res, 'success create info approval')
+      }
+    } catch (error) {
+      return response(res, error.message, {}, 500, false)
+    }
+  },
+  addDetailItem: async (req, res) => {
+    try {
+      const { idIo, dataItem } = req.body
+      if (dataItem.length > 0) {
+        const cekData = []
+        for (let i = 0; i < dataItem.length; i++) {
+          const findId = await detail_item.findOne({
+            where: {
+              [Op.and]: [
+                { pengadaan_id: idIo },
+                { cost_center: dataItem[i].cost_center }
+              ]
+            }
+          })
+          if (findId) {
+            cekData.push(findId)
+          } else {
+            const data = {
+              pengadaan_id: idIo,
+              cost_center: dataItem[i].cost_center,
+              nik: dataItem[i].nik,
+              qty: dataItem[i].qty
+            }
+            const createData = await detail_item.create(data)
+            cekData.push(createData)
+          }
+        }
+        return response(res, 'success create detail item', { result: cekData })
+      } else {
+        return response(res, 'failed create detail item', { idIo, dataItem }, 400, false)
+      }
+    } catch (error) {
+      return response(res, error.message, {}, 500, false)
+    }
+  },
+  updateDetailItem: async (req, res) => {
+    try {
+      const { idIo, cost_center, qty, idData, nik } = req.body
+      const findId = await detail_item.findOne({
+        where: {
+          [Op.and]: [
+            { pengadaan_id: idIo },
+            { cost_center: cost_center },
+            { [Op.not]: { id: idData } }
+          ]
+        }
+      })
+      if (findId) {
+        return response(res, 'data telah terdaftar')
+      } else {
+        const findData = await detail_item.findByPk(idData)
+        const data = {
+          pengadaan_id: idIo,
+          cost_center: cost_center,
+          nik: nik,
+          qty: qty
+        }
+        if (findData) {
+          await findData.update(data)
+          return response(res, 'success update detail item')
+        } else {
+          return response(res, 'failed update detail item', {}, 400, false)
+        }
+      }
+    } catch (error) {
+      return response(res, error.message, {}, 500, false)
+    }
+  },
+  deleteDetailItem: async (req, res) => {
+    try {
+      const id = req.params.id
+      const findId = await detail_item.findByPk(id)
+      const deleteData = await findId.destroy()
+      if (deleteData) {
+        return response(res, 'success delete detail item', { deleteData })
+      } else {
+        return response(res, 'failed delete detail item', { findId }, 400, false)
+      }
+    } catch (error) {
+      return response(res, error.message, {}, 500, false)
+    }
+  },
+  getDetailItem: async (req, res) => {
+    try {
+      const id = req.params.id
+      const findDetail = await detail_item.findAll({
+        where: {
+          pengadaan_id: id
+        }
+      })
+      if (findDetail) {
+        return response(res, 'success get detail item', { result: findDetail })
+      } else {
+        return response(res, 'failed get detail item', { findDetail }, 400, false)
       }
     } catch (error) {
       return response(res, error.message, {}, 500, false)
