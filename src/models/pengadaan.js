@@ -82,7 +82,10 @@ module.exports = (sequelize, DataTypes) => {
     user_rev: DataTypes.STRING,
     pic_aset: DataTypes.STRING,
     pic_budget: DataTypes.STRING,
-    id_applicant: DataTypes.INTEGER
+    id_applicant: DataTypes.INTEGER,
+    type_ajuan: DataTypes.STRING,
+    cost_center: DataTypes.TEXT,
+    nik: DataTypes.TEXT
   }, {
     sequelize,
     modelName: 'pengadaan'
