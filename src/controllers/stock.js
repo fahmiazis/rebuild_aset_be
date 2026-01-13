@@ -6,7 +6,7 @@ const joi = require('joi')
 const { pagination } = require('../helpers/pagination')
 const multer = require('multer')
 const uploadHelper = require('../helpers/upload')
-const exclude = ['Bandung']
+const exclude = ['Bandung', 'P01H140020']
 // const { APP_SAP, APP_CLIENT } = process.env
 // const fs = require('fs')
 // const { exiftool } = require('exiftool-vendored')
@@ -44,8 +44,27 @@ module.exports = {
       const depoExclude = await depo.findAll({
         where: {
           [Op.or]: [
-            { nama_area: { [Op.like]: `%${exclude}%` } },
-            { place_asset: { [Op.like]: `%${exclude}%` } }
+            {
+              nama_area: {
+                [Op.or]: exclude.map(val => ({
+                  [Op.like]: `%${val}%`
+                }))
+              }
+            },
+            {
+              place_asset: {
+                [Op.or]: exclude.map(val => ({
+                  [Op.like]: `%${val}%`
+                }))
+              }
+            },
+            {
+              profit_center: {
+                [Op.or]: exclude.map(val => ({
+                  [Op.like]: `%${val}%`
+                }))
+              }
+            }
           ]
         }
       })

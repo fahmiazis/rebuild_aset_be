@@ -1,6 +1,6 @@
 const joi = require('joi')
 const response = require('../helpers/response')
-const { user, role, depo, approve, ttd, role_user, tempmail } = require('../models') // eslint-disable-line
+const { user, role, depo, approve, ttd, role_user, tempmail, role_menu } = require('../models') // eslint-disable-line
 const bcrypt = require('bcryptjs')
 const { Op } = require('sequelize')
 const jwt = require('jsonwebtoken')
@@ -987,6 +987,59 @@ module.exports = {
         return response(res, 'succes get role', { result })
       } else {
         return response(res, 'failed get role', {}, 404, false)
+      }
+    } catch (error) {
+      return response(res, error.message, {}, 500, false)
+    }
+  },
+  getRoleMenu: async (req, res) => {
+    try {
+      const id = req.params.id
+      const getData = await role_menu.findAll({
+        where: {
+          role_kd: id
+        }
+      })
+      if (getData) {
+        return response(res, 'success get role menu', { result: getData })
+      } else {
+        return response(res, 'failed get role menu', { result: getData })
+      }
+    } catch (error) {
+      return response(res, error.message, {}, 500, false)
+    }
+  },
+  updateRoleMenu: async (req, res) => {
+    try {
+      // const id = req.params.id
+      const { idMenu, access, idRole } = req.body
+      const data = {
+        role_kd: idRole,
+        menu_id: idMenu,
+        access: access
+      }
+      const getData = await role_menu.findOne({
+        where: {
+          [Op.and]: [
+            { role_kd: idRole },
+            { menu_id: idMenu }
+          ]
+        }
+      })
+      if (getData) {
+        const deleteData = await getData.destroy()
+        if (deleteData) {
+          return response(res, 'success delete role menu', { result: getData })
+        } else {
+          return response(res, 'failed delete role menu', { result: getData })
+        }
+      } else {
+        const createData = await role_menu.create(data)
+        if (createData) {
+          return response(res, 'success create role menu', { result: getData })
+        } else {
+          return response(res, 'failed create role menu', { result: getData })
+        }
       }
     } catch (error) {
       return response(res, error.message, {}, 500, false)

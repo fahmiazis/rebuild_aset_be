@@ -11,14 +11,18 @@ route.get('/export', user.exportSqlUser)
 route.get('/auto', user.createUserAuto)
 route.patch('/password', user.changePassword)
 route.patch('/reset/:id', user.resetPassword)
-route.post('/role/add', user.createRole)
-route.get('/role/get', user.getRole)
-route.get('/role/detail/:id', user.getDetailRole)
-route.patch('/role/update/:id', user.updateRole)
 route.patch('/passall', user.updatePassword)
 route.patch('/chplant', user.choosePlant)
 route.patch('/data/:id', user.getLogin)
 route.patch('/token/:id', user.getToken)
+
+// role
+route.post('/role/add', user.createRole)
+route.get('/role/get', user.getRole)
+route.get('/role/detail/:id', user.getDetailRole)
+route.patch('/role/update/:id', user.updateRole)
+route.get('/role/menu-get/:id', user.getRoleMenu)
+route.patch('/role/menu-update/:id', user.updateRoleMenu)
 
 // fcm token
 route.post('/update-fcm-token', user.updateFcmToken)

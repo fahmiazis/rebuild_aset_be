@@ -28,7 +28,8 @@ module.exports = (sequelize, DataTypes) => {
     struktur: DataTypes.STRING,
     id_role: DataTypes.INTEGER,
     way_app: DataTypes.STRING,
-    status_view: DataTypes.STRING
+    status_view: DataTypes.STRING,
+    id_user: DataTypes.INTEGER
   }, {
     sequelize,
     modelName: 'ttd'

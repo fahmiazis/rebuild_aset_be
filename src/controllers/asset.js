@@ -14,7 +14,7 @@ const axios = require('axios')
 const { APP_BE, APP_SAP, APP_CLIENT } = process.env
 const SAP_PROD_URL = 'http://prdhana.nabatigroup.com:8000'
 const SAP_PROD_CLIENT = 300
-const exclude = ['Bandung']
+const exclude = ['Bandung', 'P01H140020']
 
 module.exports = {
   addAsset: async (req, res) => {
@@ -246,8 +246,27 @@ module.exports = {
       const depoExclude = await depo.findAll({
         where: {
           [Op.or]: [
-            { nama_area: { [Op.like]: `%${exclude}%` } },
-            { place_asset: { [Op.like]: `%${exclude}%` } }
+            {
+              nama_area: {
+                [Op.or]: exclude.map(val => ({
+                  [Op.like]: `%${val}%`
+                }))
+              }
+            },
+            {
+              place_asset: {
+                [Op.or]: exclude.map(val => ({
+                  [Op.like]: `%${val}%`
+                }))
+              }
+            },
+            {
+              profit_center: {
+                [Op.or]: exclude.map(val => ({
+                  [Op.like]: `%${val}%`
+                }))
+              }
+            }
           ]
         }
       })

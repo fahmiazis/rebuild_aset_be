@@ -1,4 +1,4 @@
-'use strict';
+'use strict'
 module.exports = {
   up: async (queryInterface, Sequelize) => {
     await queryInterface.createTable('role_menus', {
@@ -8,10 +8,13 @@ module.exports = {
         primaryKey: true,
         type: Sequelize.INTEGER
       },
-      role_id: {
+      role_kd: {
         type: Sequelize.INTEGER
       },
-      role_menu: {
+      menu_id: {
+        type: Sequelize.INTEGER
+      },
+      access: {
         type: Sequelize.INTEGER
       },
       createdAt: {
@@ -22,9 +25,9 @@ module.exports = {
         allowNull: false,
         type: Sequelize.DATE
       }
-    });
+    })
   },
   down: async (queryInterface, Sequelize) => {
-    await queryInterface.dropTable('role_menus');
+    await queryInterface.dropTable('role_menus')
   }
-};
+}
