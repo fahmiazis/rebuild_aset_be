@@ -1006,7 +1006,7 @@ module.exports = {
                         const findEmail = findUser[i].email === null ? '' : findUser[i].email
                         const findKode = findUser[i].kode_plant === null ? '' : findUser[i].kode_plant
                         if (noLevel.nomor === 5) {
-                          if (findDepo.kode_plant === findKode && (findDepo.aos.toString().toLowerCase() === findName.toLowerCase() || findDepo.aos.toString().toLowerCase() === findEmail.toLowerCase())) {
+                          if (findDepo.kode_plant === findKode && (findDepo.nama_aos.toString().toLowerCase() === findName.toLowerCase() || findDepo.nama_aos.toString().toLowerCase() === findEmail.toLowerCase())) {
                             const cekTo = toMail.find(item => (item.fullname === findUser[i].fullname))
                             if (cekTo === undefined) {
                               toMail.push(findUser[i])
@@ -1426,7 +1426,7 @@ module.exports = {
                         const findEmail = findUser[i].email === null ? '' : findUser[i].email
                         const findKode = findUser[i].kode_plant === null ? '' : findUser[i].kode_plant
                         if (noLevel.nomor === 5) {
-                          if (findDepo.kode_plant === findKode && (findDepo.aos.toString().toLowerCase() === findName.toLowerCase() || findDepo.aos.toString().toLowerCase() === findEmail.toLowerCase())) {
+                          if (findDepo.kode_plant === findKode && (findDepo.nama_aos.toString().toLowerCase() === findName.toLowerCase() || findDepo.nama_aos.toString().toLowerCase() === findEmail.toLowerCase())) {
                             toMail.push(findUser[i])
                           }
                         } else {
@@ -1623,7 +1623,7 @@ module.exports = {
                       const findEmail = findUser[i].email === null ? '' : findUser[i].email
                       const findKode = findUser[i].kode_plant === null ? '' : findUser[i].kode_plant
                       if (noLevel.nomor === 5) {
-                        if (findDepo.kode_plant === findKode && (findDepo.aos.toString().toLowerCase() === findName.toLowerCase() || findDepo.aos.toString().toLowerCase() === findEmail.toLowerCase())) {
+                        if (findDepo.kode_plant === findKode && (findDepo.nama_aos.toString().toLowerCase() === findName.toLowerCase() || findDepo.nama_aos.toString().toLowerCase() === findEmail.toLowerCase())) {
                           toMail = findUser[i]
                         }
                       } else {
