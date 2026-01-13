@@ -1523,9 +1523,9 @@ module.exports = {
         if (find.length > 0) {
           let hasil = 0
           let arr = null
-          console.log(findDiv.find(({ nomor }) => nomor === '27').name)
+          console.log(findDiv.find(({ nomor }) => nomor === 27).name)
           for (let i = 0; i < find.length; i++) {
-            if ((level === 16 || level === 13 ? findDiv.find(({ nomor }) => nomor === '27').name : result[0].name) === find[i].jabatan) {
+            if ((level === 16 || level === 13 ? findDiv.find(({ nomor }) => nomor === 27).name : result[0].name) === find[i].jabatan) {
               hasil = find[i].id
               arr = i
             }
