@@ -1510,7 +1510,7 @@ module.exports = {
     try {
       const level = req.user.level
       const name = req.user.fullname
-      const { no } = req.body
+      const { no, indexApp } = req.body
       const findDiv = await role.findAll()
       const result = await role.findAll({
         where: {
@@ -1524,15 +1524,18 @@ module.exports = {
           }
         })
         if (find.length > 0) {
-          let hasil = 0
-          let arr = null
-          console.log(findDiv.find(({ nomor }) => nomor === 27).name)
-          for (let i = 0; i < find.length; i++) {
-            if ((level === 16 || level === 13 ? findDiv.find(({ nomor }) => nomor === 27).name : result[0].name) === find[i].jabatan) {
-              hasil = find[i].id
-              arr = i
-            }
-          }
+          const convIndex = (find.length - 1) - parseInt(indexApp)
+          const hasil = find[convIndex].id
+          const arr = convIndex
+          // let hasil = 0
+          // let arr = null
+          // console.log(findDiv.find(({ nomor }) => nomor === 27).name)
+          // for (let i = 0; i < find.length; i++) {
+          //   if ((level === 16 || level === 13 ? findDiv.find(({ nomor }) => nomor === 27).name : result[0].name) === find[i].jabatan) {
+          //     hasil = find[i].id
+          //     arr = i
+          //   }
+          // }
           if (hasil !== 0) {
             if (arr !== find.length - 1 && (find[arr + 1].status !== null || find[arr + 1].status === 1 || find[arr + 1].status === 0)) {
               return response(res, 'Anda tidak memiliki akses lagi untuk mengapprove', {}, 404, false)
@@ -1612,7 +1615,8 @@ module.exports = {
         menu: joi.string().required(),
         list: joi.array(),
         type: joi.string(),
-        type_reject: joi.string()
+        type_reject: joi.string(),
+        indexApp: joi.string()
       })
       const { value: results, error } = schema.validate(req.body)
       if (error) {
@@ -1664,14 +1668,17 @@ module.exports = {
               }
             })
             if (find.length > 0) {
-              let hasil = 0
-              let arr = null
-              for (let i = 0; i < find.length; i++) {
-                if (result[0].name === find[i].jabatan) {
-                  hasil = find[i].id
-                  arr = i
-                }
-              }
+              const convIndex = (find.length - 1) - parseInt(results.indexApp)
+              const hasil = find[convIndex].id
+              const arr = convIndex
+              // let hasil = 0
+              // let arr = null
+              // for (let i = 0; i < find.length; i++) {
+              //   if (result[0].name === find[i].jabatan) {
+              //     hasil = find[i].id
+              //     arr = i
+              //   }
+              // }
               if (hasil !== 0) {
                 if (arr !== find.length - 1 && (find[arr + 1].status !== null || find[arr + 1].status === 1 || find[arr + 1].status === 0)) {
                   return response(res, 'Anda tidak memiliki akses lagi untuk mereject', {}, 404, false)
