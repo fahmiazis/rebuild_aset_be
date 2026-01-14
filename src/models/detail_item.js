@@ -17,7 +17,9 @@ module.exports = (sequelize, DataTypes) => {
     pengadaan_id: DataTypes.INTEGER,
     no_transaksi: DataTypes.STRING,
     cost_center: DataTypes.STRING,
-    qty: DataTypes.INTEGER
+    nik: DataTypes.STRING,
+    qty: DataTypes.INTEGER,
+    no_io: DataTypes.STRING
   }, {
     sequelize,
     modelName: 'detail_item'
