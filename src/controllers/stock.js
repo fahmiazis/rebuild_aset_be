@@ -3,10 +3,13 @@ const response = require('../helpers/response')
 const { Op } = require('sequelize')
 const moment = require('moment')
 const joi = require('joi')
-const { pagination } = require('../helpers/pagination')
+const { pagination, capitalize } = require('../helpers/pagination')
 const multer = require('multer')
 const uploadHelper = require('../helpers/upload')
 const exclude = ['Bandung', 'P01H140020']
+const uploadMaster = require('../helpers/uploadMaster')
+const fs = require('fs')
+const readXlsxFile = require('read-excel-file/node')
 // const { APP_SAP, APP_CLIENT } = process.env
 // const fs = require('fs')
 // const { exiftool } = require('exiftool-vendored')
@@ -2636,5 +2639,117 @@ module.exports = {
     } catch (error) {
       return response(res, error.message, {}, 500, false)
     }
+  },
+  uploadDraftStock: async (req, res) => {
+    // const level = req.user.level
+    uploadMaster(req, res, async function (err) {
+      // try {
+      if (err instanceof multer.MulterError) {
+        if (err.code === 'LIMIT_UNEXPECTED_FILE' && req.files.length === 0) {
+          console.log(err.code === 'LIMIT_UNEXPECTED_FILE' && req.files.length > 0)
+          return response(res, 'fieldname doesnt match', {}, 500, false)
+        }
+        return response(res, err.message, {}, 500, false)
+      } else if (err) {
+        return response(res, err.message, {}, 401, false)
+      }
+      const dokumen = `assets/masters/${req.files[0].filename}`
+      const rows = await readXlsxFile(dokumen)
+      const count = []
+      const cek = [
+        'KD COST CENTER',
+        'CABANG/DEPO/CP',
+        'NO. ASET',
+        'DESKRIPSI',
+        'MERK',
+        'SATUAN',
+        'UNIT',
+        'KATEGORI',
+        'STATUS FISIK',
+        'KONDISI',
+        'STATUS ASET',
+        'LOKASI',
+        'KETERANGAN'
+      ]
+      const valid = rows[0]
+      for (let i = 0; i < cek.length; i++) {
+        console.log(valid[i] === cek[i])
+        if (valid[i] === cek[i]) {
+          count.push(1)
+        }
+      }
+      if (count.length === cek.length) {
+        const plant = []
+        const kode = []
+        for (let i = 1; i < rows.length; i++) {
+          const a = rows[i]
+          if (a[0] !== null) {
+            plant.push(`No Aset ${a[2]}`)
+            kode.push(`${a[0]}`)
+          }
+        }
+        const object = {}
+        const result = []
+
+        plant.forEach(item => {
+          if (!object[item]) { object[item] = 0 }
+          object[item] += 1
+        })
+
+        for (const prop in object) {
+          if (object[prop] >= 2) {
+            result.push(prop)
+          }
+        }
+        if (result.length > 0) {
+          return response(res, 'there is duplication in your file master', { result }, 404, false)
+        } else {
+          const arr = []
+          rows.shift()
+          for (let i = 0; i < rows.length; i++) {
+            // const select = await sequelize.query(`SELECT no_asset from assets WHERE no_asset='${rows[i][0]}'`, {
+            //   type: QueryTypes.SELECT
+            // })
+            const dataAsset = rows[i]
+            const send = {
+              merk: dataAsset[4],
+              satuan: dataAsset[5],
+              unit: dataAsset[6] ? capitalize(dataAsset[6]) : 'Unit',
+              kategori: dataAsset[7],
+              status_fisik: dataAsset[8] ? dataAsset[8].toString().toLowerCase() : '',
+              kondisi: dataAsset[9] === '-' || !dataAsset[9] ? '' : dataAsset[9].toString().toLowerCase(),
+              grouping: dataAsset[10],
+              lokasi: dataAsset[11],
+              keterangan: dataAsset[12]
+            }
+            const cekAsset = await asset.findOne({
+              where: {
+                no_asset: `00${dataAsset[2]}`
+              }
+            })
+            if (cekAsset) {
+              const updateAsset = await cekAsset.update(send)
+              if (updateAsset) {
+                arr.push(updateAsset)
+              }
+            }
+          }
+          if (arr.length > 0) {
+            return response(res, 'success upload asset balance', { result: arr })
+          } else {
+            return response(res, 'failed upload asset balance')
+          }
+        }
+      } else {
+        fs.unlink(dokumen, function (err) {
+          if (err) throw err
+          console.log('success')
+        })
+        return response(res, 'Failed to upload master file, please use the template provided', {}, 400, false)
+      }
+      // } catch (error) {
+      //   return response(res, error.message, {}, 500, false)
+      // }
+    })
   }
 }

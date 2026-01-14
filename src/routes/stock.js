@@ -28,5 +28,6 @@ route.post('/add', stock.addStock)
 route.patch('/subaset', stock.submitAsset)
 route.patch('/export', stock.exportStock)
 route.patch('/insert/img', stock.updateImageStock)
+route.post('/draft-upload', stock.uploadDraftStock)
 
 module.exports = route

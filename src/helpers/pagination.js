@@ -24,5 +24,8 @@ module.exports = {
       pageInfo.prevLink = `${api}?${qs.stringify({ ...query, ...{ page: page - 1 } })}`
     }
     return pageInfo
+  },
+  capitalize: (str) => {
+    return str.toString().toLowerCase().replace(/\b\w/g, char => char.toUpperCase())
   }
 }
