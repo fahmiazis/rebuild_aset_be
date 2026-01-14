@@ -3,17 +3,17 @@ const { syncAssetAll, test } = require('../services/all.service') // eslint-disa
 const { syncOnBoarding, syncOffBoarding } = require('../controllers/edot')
 
 // sync asset SAP
-cron.schedule('0 0 * * *', async () => {
-  try {
-    console.log('Cron asset sync start')
-    await syncAssetAll()
-    console.log('Cron asset sync done')
-  } catch (err) {
-    console.error('Cron asset sync error:', err.message)
-  }
-}, {
-  timezone: 'Asia/Jakarta'
-})
+// cron.schedule('0 0 * * *', async () => {
+//   try {
+//     console.log('Cron asset sync start')
+//     await syncAssetAll()
+//     console.log('Cron asset sync done')
+//   } catch (err) {
+//     console.error('Cron asset sync error:', err.message)
+//   }
+// }, {
+//   timezone: 'Asia/Jakarta'
+// })
 
 // sync on boarding
 cron.schedule('10 0 * * *', async () => {
