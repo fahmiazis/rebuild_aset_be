@@ -1,4 +1,4 @@
-const { stock, asset, clossing, ttd, approve, role, user, path, depo, status_stock, docUser, document, reservoir } = require('../models') // eslint-disable-line
+const { stock, asset, clossing, ttd, approve, role, user, path, depo, status_stock, docUser, document, reservoir, sequelize } = require('../models') // eslint-disable-line
 const response = require('../helpers/response')
 const { Op } = require('sequelize')
 const moment = require('moment')
@@ -2064,7 +2064,7 @@ module.exports = {
           kode_plant: plant === 'all' ? { [Op.not]: null } : { [Op.like]: `%${plant}%` },
           kondisi: kondisi === 'all' ? { [Op.not]: 'king' } : { [Op.like]: `%${kondisi}%` },
           [Op.and]: [
-            { status_form: 8 },
+            // { status_form: 8 },
             timeVal1 === 'all'
               ? { [Op.not]: { no_stock: null } }
               : {
@@ -2079,16 +2079,16 @@ module.exports = {
             { no_asset: sap === 'all' ? null : sap === 'null' ? null : { [Op.not]: null } }
           ]
         },
-        include: [
-          {
-            model: asset,
-            as: 'dataAsset'
-          },
-          {
-            model: depo,
-            as: 'depo'
-          }
-        ],
+        // include: [
+        //   {
+        //     model: asset,
+        //     as: 'dataAsset'
+        //   },
+        //   {
+        //     model: depo,
+        //     as: 'depo'
+        //   }
+        // ],
         order: [[sortValue, 'ASC']],
         limit: null,
         offset: (page - 1) * limit
@@ -2105,6 +2105,414 @@ module.exports = {
     // } catch (error) {
     //   return response(res, error.message, {}, 500, false)
     // }
+  },
+  getReportAllNew: async (req, res) => {
+    try {
+      let { limit, page, search, sort, group, fisik, sap, kondisi, plant, time1, time2 } = req.query
+      let searchValue = ''
+      let sortValue = ''
+
+      if (typeof search === 'object') {
+        searchValue = Object.values(search)[0]
+      } else {
+        searchValue = search || ''
+      }
+
+      if (typeof sort === 'object') {
+        sortValue = Object.values(sort)[0]
+      } else {
+        sortValue = sort || 'id'
+      }
+
+      // Handle limit: 'all' means no limit
+      let useLimit = true
+      if (!limit || limit === 'all') {
+        limit = null
+        useLimit = false
+      } else {
+        limit = parseInt(limit)
+      }
+
+      if (!page) {
+        page = 1
+      } else {
+        page = parseInt(page)
+      }
+
+      if (!group) {
+        group = ''
+      }
+      if (!fisik) {
+        fisik = ''
+      }
+      if (!sap) {
+        sap = ''
+      }
+      if (!kondisi) {
+        kondisi = ''
+      }
+      if (!plant) {
+        plant = ''
+      }
+
+      const findClose = await clossing.findAll({
+        where: {
+          jenis: 'stock'
+        }
+      })
+
+      if (findClose.length > 0) {
+        const timeVal1 = time1 === 'undefined' ? 'all' : time1
+        const timeVal2 = time2 === 'undefined' ? 'all' : time2
+        const timeV1 = moment(timeVal1)
+        const timeV2 = timeVal1 !== 'all' && timeVal1 === timeVal2 ? moment(timeVal2).add(1, 'd') : moment(timeVal2).add(1, 'd')
+
+        // Build WHERE conditions for both parts of UNION
+        const groupWhere = group === 'all' ? '' : `AND (COALESCE(s.grouping, a.grouping) LIKE '%${group}%' OR (s.grouping IS NULL AND a.grouping LIKE '%${group}%'))`
+        const fisikWhere = fisik === 'all' ? '' : `AND (COALESCE(s.status_fisik, a.status_fisik) LIKE '%${fisik}%' OR (s.status_fisik IS NULL AND a.status_fisik LIKE '%${fisik}%'))`
+        const plantWhere = plant === 'all' ? '' : `AND (COALESCE(s.kode_plant, a.kode_plant) LIKE '%${plant}%' OR (s.kode_plant IS NULL AND a.kode_plant LIKE '%${plant}%'))`
+        const kondisiWhere = kondisi === 'all' ? 'AND (COALESCE(s.kondisi, a.kondisi) != \'king\' OR (s.kondisi IS NULL AND a.kondisi != \'king\'))' : `AND (COALESCE(s.kondisi, a.kondisi) LIKE '%${kondisi}%' OR (s.kondisi IS NULL AND a.kondisi LIKE '%${kondisi}%'))`
+
+        let timeWhere = ''
+        if (timeVal1 !== 'all') {
+          const formattedTimeV1 = timeV1.format('YYYY-MM-DD HH:mm:ss')
+          const formattedTimeV2 = timeV2.format('YYYY-MM-DD HH:mm:ss')
+          timeWhere = `AND (s.tanggalStock >= '${formattedTimeV1}' AND s.tanggalStock < '${formattedTimeV2}' OR s.tanggalStock IS NULL)`
+        }
+
+        let sapWhere = ''
+        if (sap === 'null') {
+          sapWhere = 'AND COALESCE(s.no_asset, a.no_asset) IS NULL'
+        } else if (sap !== 'all' && sap) {
+          sapWhere = 'AND (COALESCE(s.no_asset, a.no_asset) IS NOT NULL OR a.no_asset IS NOT NULL)'
+        }
+
+        // For status_doc = 1 stocks
+        const groupWhere2 = group === 'all' ? '' : `AND s.grouping LIKE '%${group}%'`
+        const fisikWhere2 = fisik === 'all' ? '' : `AND s.status_fisik LIKE '%${fisik}%'`
+        const plantWhere2 = plant === 'all' ? '' : `AND s.kode_plant LIKE '%${plant}%'`
+        const kondisiWhere2 = kondisi === 'all' ? 'AND s.kondisi != \'king\'' : `AND s.kondisi LIKE '%${kondisi}%'`
+
+        let timeWhere2 = ''
+        if (timeVal1 !== 'all') {
+          const formattedTimeV1 = timeV1.format('YYYY-MM-DD HH:mm:ss')
+          const formattedTimeV2 = timeV2.format('YYYY-MM-DD HH:mm:ss')
+          timeWhere2 = `AND s.tanggalStock >= '${formattedTimeV1}' AND s.tanggalStock < '${formattedTimeV2}'`
+        }
+
+        let sapWhere2 = ''
+        if (sap === 'null') {
+          sapWhere2 = 'AND s.no_asset IS NULL'
+        } else if (sap !== 'all' && sap) {
+          sapWhere2 = 'AND s.no_asset IS NOT NULL'
+        }
+
+        const offset = useLimit ? (page - 1) * limit : 0
+
+        const query = `
+        SELECT * FROM (
+          SELECT 
+            s.id,
+            COALESCE(s.kode_plant, a.kode_plant) as kode_plant,
+            COALESCE(s.area, a.area) as area,
+            COALESCE(s.no_asset, a.no_asset) as no_asset,
+            COALESCE(s.deskripsi, a.deskripsi) as deskripsi,
+            COALESCE(s.merk, a.merk) as merk,
+            COALESCE(s.satuan, a.satuan) as satuan,
+            COALESCE(s.unit, a.unit) as unit,
+            COALESCE(s.kondisi, a.kondisi) as kondisi,
+            COALESCE(s.lokasi, a.lokasi) as lokasi,
+            COALESCE(s.grouping, a.grouping) as grouping,
+            COALESCE(s.keterangan, a.keterangan) as keterangan,
+            s.no_stock,
+            s.status_app,
+            s.status_doc,
+            s.status_form,
+            s.tanggalStock,
+            COALESCE(s.status_fisik, a.status_fisik) as status_fisik,
+            s.reason,
+            s.status_reject,
+            s.isreject,
+            s.menu_rev,
+            s.user_reject,
+            s.history,
+            s.image,
+            s.date_img,
+            s.id_doc,
+            s.user_rev,
+            s.pic_aset,
+            COALESCE(s.nilai_buku, a.nilai_buku) as nilai_buku,
+            COALESCE(s.nilai_acquis, a.nilai_acquis) as nilai_acquis,
+            COALESCE(s.accum_dep, a.accum_dep) as accum_dep,
+            s.id_applicant,
+            s.periode_stock,
+            s.start_stock,
+            s.end_stock,
+            s.type_asset,
+            s.createdAt,
+            s.updatedAt,
+            a.id as asset_id,
+            a.no_doc as asset_no_doc,
+            a.tanggal as asset_tanggal,
+            a.no_asset as asset_no_asset,
+            a.nama_asset,
+            a.area as asset_area,
+            a.kode_plant as asset_kode_plant,
+            a.status as asset_status,
+            a.deskripsi as asset_deskripsi,
+            a.merk as asset_merk,
+            a.satuan as asset_satuan,
+            a.unit as asset_unit,
+            a.kondisi as asset_kondisi,
+            a.lokasi as asset_lokasi,
+            a.grouping as asset_grouping,
+            a.keterangan as asset_keterangan,
+            a.status_fisik as asset_status_fisik,
+            a.nilai_buku as asset_nilai_buku,
+            a.nilai_acquis as asset_nilai_acquis,
+            a.accum_dep as asset_accum_dep,
+            a.kategori as asset_kategori,
+            a.cost_center as asset_cost_center,
+            a.profit_center as asset_profit_center,
+            a.no_io as asset_no_io,
+            a.record_type as asset_record_type,
+            a.createdAt as asset_createdAt,
+            a.updatedAt as asset_updatedAt,
+            d.id as depo_id,
+            d.kode_plant as depo_kode_plant,
+            d.nama_area as depo_nama_area,
+            d.profit_center as depo_profit_center,
+            d.cost_center as depo_cost_center,
+            d.createdAt as depo_createdAt,
+            d.updatedAt as depo_updatedAt
+          FROM assets a
+          LEFT JOIN (
+            SELECT s1.*
+            FROM stocks s1
+            INNER JOIN (
+              SELECT 
+                no_asset,
+                MIN(CASE 
+                  WHEN status_reject IS NULL OR status_reject != 1 THEN 1
+                  ELSE 2
+                END) as min_priority
+              FROM stocks
+              WHERE no_asset IS NOT NULL
+                AND (status_doc IS NULL OR status_doc != 1)
+                AND status_form = 8
+              GROUP BY no_asset
+            ) s2 ON s1.no_asset = s2.no_asset
+            WHERE s1.no_asset IS NOT NULL
+              AND (s1.status_doc IS NULL OR s1.status_doc != 1)
+              AND s1.status_form = 8
+              AND (
+                (s2.min_priority = 1 AND (s1.status_reject IS NULL OR s1.status_reject != 1))
+                OR (s2.min_priority = 2 AND s1.status_reject = 1)
+              )
+            GROUP BY s1.no_asset
+            HAVING s1.id = MIN(s1.id)
+          ) s ON a.no_asset = s.no_asset
+          LEFT JOIN depos d ON COALESCE(s.kode_plant, a.kode_plant) = d.kode_plant
+          WHERE 1=1
+            ${groupWhere}
+            ${fisikWhere}
+            ${plantWhere}
+            ${kondisiWhere}
+            ${timeWhere}
+            ${sapWhere}
+          
+          UNION ALL
+          
+          SELECT 
+            s.id,
+            s.kode_plant,
+            s.area,
+            s.no_asset,
+            s.deskripsi,
+            s.merk,
+            s.satuan,
+            s.unit,
+            s.kondisi,
+            s.lokasi,
+            s.grouping,
+            s.keterangan,
+            s.no_stock,
+            s.status_app,
+            s.status_doc,
+            s.status_form,
+            s.tanggalStock,
+            s.status_fisik,
+            s.reason,
+            s.status_reject,
+            s.isreject,
+            s.menu_rev,
+            s.user_reject,
+            s.history,
+            s.image,
+            s.date_img,
+            s.id_doc,
+            s.user_rev,
+            s.pic_aset,
+            s.nilai_buku,
+            s.nilai_acquis,
+            s.accum_dep,
+            s.id_applicant,
+            s.periode_stock,
+            s.start_stock,
+            s.end_stock,
+            s.type_asset,
+            s.createdAt,
+            s.updatedAt,
+            NULL as asset_id,
+            NULL as asset_no_doc,
+            NULL as asset_tanggal,
+            NULL as asset_no_asset,
+            NULL as nama_asset,
+            NULL as asset_area,
+            NULL as asset_kode_plant,
+            NULL as asset_status,
+            NULL as asset_deskripsi,
+            NULL as asset_merk,
+            NULL as asset_satuan,
+            NULL as asset_unit,
+            NULL as asset_kondisi,
+            NULL as asset_lokasi,
+            NULL as asset_grouping,
+            NULL as asset_keterangan,
+            NULL as asset_status_fisik,
+            NULL as asset_nilai_buku,
+            NULL as asset_nilai_acquis,
+            NULL as asset_accum_dep,
+            NULL as asset_kategori,
+            NULL as asset_cost_center,
+            NULL as asset_profit_center,
+            NULL as asset_no_io,
+            NULL as asset_record_type,
+            NULL as asset_createdAt,
+            NULL as asset_updatedAt,
+            d.id as depo_id,
+            d.kode_plant as depo_kode_plant,
+            d.nama_area as depo_nama_area,
+            d.profit_center as depo_profit_center,
+            d.cost_center as depo_cost_center,
+            d.createdAt as depo_createdAt,
+            d.updatedAt as depo_updatedAt
+          FROM stocks s
+          LEFT JOIN depos d ON s.kode_plant = d.kode_plant
+          WHERE s.status_doc = 1
+            AND s.status_form = 8
+            ${groupWhere2}
+            ${fisikWhere2}
+            ${plantWhere2}
+            ${kondisiWhere2}
+            ${timeWhere2}
+            ${sapWhere2}
+        ) AS final
+        ORDER BY final.${sortValue} ASC
+        ${useLimit ? `LIMIT ${limit} OFFSET ${offset}` : ''}
+      `
+
+        const countQuery = `
+        SELECT COUNT(*) as total FROM (
+          SELECT 1
+          FROM assets a
+          LEFT JOIN (
+            SELECT s1.*
+            FROM stocks s1
+            INNER JOIN (
+              SELECT 
+                no_asset,
+                MIN(CASE 
+                  WHEN status_reject IS NULL OR status_reject != 1 THEN 1
+                  ELSE 2
+                END) as min_priority
+              FROM stocks
+              WHERE no_asset IS NOT NULL
+                AND (status_doc IS NULL OR status_doc != 1)
+                AND status_form = 8
+              GROUP BY no_asset
+            ) s2 ON s1.no_asset = s2.no_asset
+            WHERE s1.no_asset IS NOT NULL
+              AND (s1.status_doc IS NULL OR s1.status_doc != 1)
+              AND s1.status_form = 8
+              AND (
+                (s2.min_priority = 1 AND (s1.status_reject IS NULL OR s1.status_reject != 1))
+                OR (s2.min_priority = 2 AND s1.status_reject = 1)
+              )
+            GROUP BY s1.no_asset
+            HAVING s1.id = MIN(s1.id)
+          ) s ON a.no_asset = s.no_asset
+          WHERE 1=1
+            ${groupWhere}
+            ${fisikWhere}
+            ${plantWhere}
+            ${kondisiWhere}
+            ${timeWhere}
+            ${sapWhere}
+          
+          UNION ALL
+          
+          SELECT 1
+          FROM stocks s
+          WHERE s.status_doc = 1
+            AND s.status_form = 8
+            ${groupWhere2}
+            ${fisikWhere2}
+            ${plantWhere2}
+            ${kondisiWhere2}
+            ${timeWhere2}
+            ${sapWhere2}
+        ) AS final
+      `
+
+        const [result] = await sequelize.query(query)
+        const [[{ total }]] = await sequelize.query(countQuery)
+
+        // Transform result to match expected format with nested objects
+        const transformedResult = result.map(row => {
+          const stockData = {}
+          const assetData = {}
+          const depoData = {}
+
+          // Separate stock, asset, and depo fields
+          Object.keys(row).forEach(key => {
+            if (key.startsWith('asset_')) {
+              const assetKey = key.replace('asset_', '')
+              assetData[assetKey] = row[key]
+            } else if (key.startsWith('depo_')) {
+              const depoKey = key.replace('depo_', '')
+              depoData[depoKey] = row[key]
+            } else {
+              stockData[key] = row[key]
+            }
+          })
+
+          return {
+            ...stockData,
+            dataAsset: Object.keys(assetData).length > 0 && assetData.id ? assetData : null,
+            depo: Object.keys(depoData).length > 0 && depoData.id ? depoData : null
+          }
+        })
+
+        const pageInfo = pagination('/stock/get', req.query, page, useLimit ? limit : total, total)
+
+        if (transformedResult) {
+          return response(res, 'list stock', {
+            result: {
+              rows: transformedResult,
+              count: total
+            },
+            pageInfo
+          })
+        } else {
+          return response(res, 'failed get data stock', {}, 404, false)
+        }
+      } else {
+        return response(res, 'Buat clossing untuk stock opname terlebih dahulu', {}, 400, false)
+      }
+    } catch (error) {
+      return response(res, error.message, {}, 500, false)
+    }
   },
   submitAsset: async (req, res) => {
     try {

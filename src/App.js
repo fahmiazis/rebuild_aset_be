@@ -39,6 +39,7 @@ const dashboardRoute = require('./routes/dashboard')
 const apkRoute = require('./routes/apk')
 const edotRoute = require('./routes/edot')
 const statusStockRoute = require('./routes/status_stock')
+const assetStockRoute = require('./routes/asset_stock')
 
 const authMiddleware = require('./middlewares/auth')
 
@@ -72,6 +73,7 @@ app.use('/dashboard', authMiddleware, dashboardRoute)
 app.use('/apk', authMiddleware, apkRoute)
 app.use('/edot', authMiddleware, edotRoute)
 app.use('/status-stock', authMiddleware, statusStockRoute)
+app.use('/asset-stock', authMiddleware, assetStockRoute)
 
 require('./cron/all.cron')
 
