@@ -551,7 +551,7 @@ module.exports = {
       return response(res, error.message, {}, 500, false)
     }
   },
-  uploadMasterAsset: async (req, res) => {
+  uploadMasterAssetOld: async (req, res) => {
     const level = req.user.level
     if (level === 1) {
       uploadMaster(req, res, async function (err) {
@@ -700,6 +700,115 @@ module.exports = {
         // } catch (error) {
         //   return response(res, error.message, {}, 500, false)
         // }
+      })
+    } else {
+      return response(res, "You're not super administrator", {}, 404, false)
+    }
+  },
+  uploadMasterAsset: async (req, res) => {
+    const level = req.user.level
+    if (level === 1) {
+      uploadMaster(req, res, async function (err) {
+        if (err instanceof multer.MulterError) {
+          if (err.code === 'LIMIT_UNEXPECTED_FILE' && req.files.length === 0) {
+            console.log(err.code === 'LIMIT_UNEXPECTED_FILE' && req.files.length > 0)
+            return response(res, 'fieldname doesnt match', {}, 500, false)
+          }
+          return response(res, err.message, {}, 500, false)
+        } else if (err) {
+          return response(res, err.message, {}, 401, false)
+        }
+
+        const dokumen = `assets/masters/${req.files[0].filename}`
+        const rows = await readXlsxFile(dokumen)
+        const count = []
+        const cek = ['Asset', 'SNo.', 'Cap.Date', 'Asset Description', 'Acquis.val.', 'Accum.dep.', 'Book val.', 'Plant', 'Cost Ctr', 'Cost Ctr Name', 'MERK', 'SATUAN', 'JUMLAH', 'LOKASI', 'KATEGORI', 'STATUS']
+        const valid = rows[0]
+
+        for (let i = 0; i < cek.length; i++) {
+          console.log(valid[i] === cek[i])
+          if (valid[i] === cek[i]) {
+            count.push(1)
+          }
+        }
+
+        if (count.length === cek.length) {
+          const plant = []
+          const kode = []
+
+          for (let i = 1; i < rows.length; i++) {
+            const a = rows[i]
+            if (a[0] !== null) {
+              plant.push(`No Aset ${a[0]}`)
+              kode.push(`${a[0]}`)
+            }
+          }
+
+          const object = {}
+          const result = []
+
+          plant.forEach(item => {
+            if (!object[item]) { object[item] = 0 }
+            object[item] += 1
+          })
+
+          for (const prop in object) {
+            if (object[prop] >= 2) {
+              result.push(prop)
+            }
+          }
+
+          if (result.length > 0) {
+            return response(res, 'there is duplication in your file master', { result }, 404, false)
+          } else {
+            // PERSIAPAN DATA UNTUK BULK CREATE
+            rows.shift() // buang header
+
+            const bulkData = rows.map(dataAsset => {
+              return {
+                no_asset: dataAsset[0],
+                no_doc: dataAsset[1],
+                tanggal: dataAsset[2],
+                nama_asset: dataAsset[3],
+                nilai_acquis: dataAsset[4],
+                accum_dep: dataAsset[5],
+                nilai_buku: dataAsset[6],
+                kode_plant: dataAsset[7],
+                cost_center: dataAsset[8],
+                area: dataAsset[9],
+                merk: dataAsset[10],
+                satuan: dataAsset[11],
+                unit: dataAsset[12],
+                lokasi: dataAsset[13],
+                kategori: dataAsset[14]
+              }
+            })
+
+            // BULK CREATE/UPDATE SEKALIGUS
+            const result = await asset_stock.bulkCreate(bulkData, {
+              updateOnDuplicate: [
+                'no_doc', 'tanggal', 'nama_asset', 'nilai_acquis',
+                'accum_dep', 'nilai_buku', 'kode_plant', 'cost_center',
+                'area', 'merk', 'satuan', 'unit', 'lokasi', 'kategori'
+              ]
+            })
+
+            if (result && result.length > 0) {
+              return response(res, 'success upload asset balance', {
+                total: result.length,
+                result: result
+              })
+            } else {
+              return response(res, 'failed upload asset balance', {}, 404, false)
+            }
+          }
+        } else {
+          fs.unlink(dokumen, function (err) {
+            if (err) throw err
+            console.log('success')
+          })
+          return response(res, 'Failed to upload master file, please use the template provided', {}, 400, false)
+        }
       })
     } else {
       return response(res, "You're not super administrator", {}, 404, false)
@@ -1007,16 +1116,16 @@ module.exports = {
   deleteDuplikat: async (req, res) => {
     try {
       await sequelize.query(`
-          DELETE FROM assets
+          DELETE FROM asset_stocks
           WHERE id NOT IN (
             SELECT min_id FROM (
               SELECT MIN(id) as min_id
-              FROM assets
+              FROM asset_stocks
               GROUP BY no_asset
             ) AS sub
           );
         `)
-      return response(res, 'Duplicate assets deleted successfully.', {})
+      return response(res, 'Duplicate asset stock deleted successfully.', {})
     } catch (error) {
       return response(res, error.message, {}, 500, false)
     }

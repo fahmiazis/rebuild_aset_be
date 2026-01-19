@@ -15,7 +15,8 @@ module.exports = {
         type: Sequelize.DATE
       },
       no_asset: {
-        type: Sequelize.STRING
+        type: Sequelize.STRING,
+        unique: true
       },
       nama_asset: {
         type: Sequelize.STRING

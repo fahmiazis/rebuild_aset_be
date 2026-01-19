@@ -3356,21 +3356,54 @@ module.exports = {
           const cek = []
           for (let i = 0; i < result.length; i++) {
             if (result[i].isAsset === 'true') {
-              for (let j = 0; j < parseInt(result[i].qty); j++) {
-                const data = {
-                  no_io: result[i].no_io,
-                  no_asset: result[i].no_asset,
-                  qty: 1,
-                  kode_plant: result[i].kode_plant,
-                  no_pengadaan: result[i].no_pengadaan,
-                  no_pengadaan_sap: `${result[i].no_pengadaan}-${i + 1}-${j + 1}`,
-                  nama: result[i].nama,
-                  price: result[i].price.replace(/[^a-z0-9-]/g, ''),
-                  idIo: result[i].id
+              if (result[0].type_ajuan !== 'single' && result[0].type_ajuan !== 'multiple') {
+                for (let j = 0; j < parseInt(result[i].qty); j++) {
+                  const data = {
+                    no_io: result[i].no_io,
+                    no_asset: result[i].no_asset,
+                    qty: 1,
+                    kode_plant: result[i].kode_plant,
+                    no_pengadaan: result[i].no_pengadaan,
+                    no_pengadaan_sap: `${result[i].no_pengadaan}-${i + 1}-${j + 1}`,
+                    nama: result[i].nama,
+                    price: result[i].price.replace(/[^a-z0-9-]/g, ''),
+                    idIo: result[i].id
+                  }
+                  const send = await assettemp.create(data)
+                  if (send) {
+                    cek.push(send)
+                  }
                 }
-                const send = await assettemp.create(data)
-                if (send) {
-                  cek.push(send)
+              } else {
+                const findDetail = await detail_item.findAll({
+                  where: {
+                    pengadaan_id: result[i].id
+                  }
+                })
+                for (let x = 0; x < findDetail.length; x++) {
+                  for (let j = 0; j < parseInt(findDetail[x].qty); j++) {
+                    const costCtr = findDetail[x].cost_center.split('-')[1]
+                    const findDepo = await depo.findOne({
+                      where: {
+                        cost_center: costCtr
+                      }
+                    })
+                    const data = {
+                      no_io: findDetail[x].no_io,
+                      no_asset: result[i].no_asset,
+                      qty: 1,
+                      kode_plant: findDepo.kode_plant,
+                      no_pengadaan: result[i].no_pengadaan,
+                      no_pengadaan_sap: `${result[i].no_pengadaan}-${i + 1}-${x + 1}-${j + 1}`,
+                      nama: result[i].nama,
+                      price: result[i].price.replace(/[^a-z0-9-]/g, ''),
+                      idIo: result[i].id
+                    }
+                    const send = await assettemp.create(data)
+                    if (send) {
+                      cek.push(send)
+                    }
+                  }
                 }
               }
             }
@@ -3697,48 +3730,33 @@ module.exports = {
         if (findIo.length > 0) {
           const cek = []
           if (results.type === 'sap') {
-            const dataSend = findIo[0]
-            const findDepo = await depo.findOne({
-              where: {
-                kode_plant: dataSend.kode_plant
-              }
-            })
-            let total = 0
-            for (let i = 0; i < findIo.length; i++) {
-              const temp = parseInt(findIo[i].price) * parseInt(findIo[i].qty)
-              total += temp
-            }
-            const getIo = await axios.post(`${APP_SAP}/sap/bc/zapclaim?sap-client=${APP_CLIENT}&q=capex`,
-              {
-                order_type: 'CP10',
-                description: dataSend.nama,
-                controlling_area: 'PP00',
-                company_code: 'PP01',
-                plant: dataSend.kode_plant,
-                profit_center: findDepo.profit_center,
-                cost_center: findDepo.cost_center,
-                currency: 'IDR',
-                applicant: 'Web Asset',
-                user_responsible: findDepo.nama_pic_1,
-                estimated_cost: total,
-                application_date: moment().format('YYYYMMDD')
-              }, // body raw
-              {
-                timeout: 1000 * 60 * 5,
-                headers: {
-                  'Content-Type': 'application/json',
-                  'Cookie': `sap-usercontext=sap-client=${APP_CLIENT}` // eslint-disable-line
+            if (findIo[0].type_ajuan !== 'single' && findIo[0].type_ajuan !== 'multiple') {
+              const findDepo = await depo.findOne({
+                where: {
+                  kode_plant: findIo[0].kode_plant
                 }
+              })
+              let total = 0
+              let descAset = ''
+              for (let i = 0; i < findIo.length; i++) {
+                const temp = parseInt(findIo[i].price) * parseInt(findIo[i].qty)
+                total += temp
+                descAset += `${findIo[i].nama} `
               }
-            )
-            if (getIo && getIo.data !== undefined) {
-              const inputBudgetIo = await axios.post(`${APP_SAP}/sap/bc/zapclaim?sap-client=${APP_CLIENT}&q=budget`,
+              const getIo = await axios.post(`${APP_SAP}/sap/bc/zapclaim?sap-client=${APP_CLIENT}&q=capex`,
                 {
-                  internal_order: getIo.data.document_number,
-                  co_area: 'PP00',
-                  year: moment().format('YYYY'),
-                  amount: `${total}`,
-                  currency: 'IDR'
+                  order_type: 'CP10',
+                  description: descAset,
+                  controlling_area: 'PP00',
+                  company_code: 'PP01',
+                  plant: findIo[0].kode_plant.length > 4 ? 'P000' : findIo[0].kode_plant,
+                  profit_center: findDepo.profit_center,
+                  cost_center: findDepo.cost_center,
+                  currency: 'IDR',
+                  applicant: 'Web Asset',
+                  user_responsible: findDepo.nama_pic_1,
+                  estimated_cost: total,
+                  application_date: moment().format('YYYYMMDD')
                 }, // body raw
                 {
                   timeout: 1000 * 60 * 5,
@@ -3748,19 +3766,39 @@ module.exports = {
                   }
                 }
               )
-              if (inputBudgetIo && inputBudgetIo.data !== undefined) {
-                for (let i = 0; i < findIo.length; i++) {
-                  const findData = await pengadaan.findByPk(findIo[i].id)
-                  if (findData) {
-                    const data = {
-                      no_io: getIo.data.document_number
+              if (getIo && getIo.data !== undefined) {
+                const inputBudgetIo = await axios.post(`${APP_SAP}/sap/bc/zapclaim?sap-client=${APP_CLIENT}&q=budget`,
+                  {
+                    internal_order: getIo.data.document_number,
+                    co_area: 'PP00',
+                    year: moment().format('YYYY'),
+                    amount: `${total}`,
+                    currency: 'IDR'
+                  }, // body raw
+                  {
+                    timeout: 1000 * 60 * 5,
+                    headers: {
+                      'Content-Type': 'application/json',
+                      'Cookie': `sap-usercontext=sap-client=${APP_CLIENT}` // eslint-disable-line
                     }
-                    await findData.update(data)
-                    cek.push(1)
                   }
-                }
-                if (cek.length > 0) {
-                  return response(res, 'success update', {})
+                )
+                if (inputBudgetIo && inputBudgetIo.data !== undefined) {
+                  for (let i = 0; i < findIo.length; i++) {
+                    const findData = await pengadaan.findByPk(findIo[i].id)
+                    if (findData) {
+                      const data = {
+                        no_io: getIo.data.document_number
+                      }
+                      await findData.update(data)
+                      cek.push(1)
+                    }
+                  }
+                  if (cek.length > 0) {
+                    return response(res, 'success update', {})
+                  } else {
+                    return response(res, 'failed update', {}, 404, false)
+                  }
                 } else {
                   return response(res, 'failed update', {}, 404, false)
                 }
@@ -3768,7 +3806,90 @@ module.exports = {
                 return response(res, 'failed update', {}, 404, false)
               }
             } else {
-              return response(res, 'failed update', {}, 404, false)
+              const cekTrue = []
+              const cekFalse = []
+              for (let i = 0; i < findIo.length; i++) {
+                const findDetail = await detail_item.findAll({
+                  where: {
+                    pengadaan_id: findIo[i].id
+                  }
+                })
+                for (let x = 0; x < findDetail.length; x++) {
+                  const costCtr = findDetail[x].cost_center.split('-')[1]
+                  const findDepo = await depo.findOne({
+                    where: {
+                      cost_center: costCtr
+                    }
+                  })
+                  const total = parseInt(findIo[i].price) * parseInt(findDetail[x].qty)
+                  const descAset = findIo[i].nama
+                  const getIo = await axios.post(`${APP_SAP}/sap/bc/zapclaim?sap-client=${APP_CLIENT}&q=capex`,
+                    {
+                      order_type: 'CP10',
+                      description: descAset,
+                      controlling_area: 'PP00',
+                      company_code: 'PP01',
+                      plant: findDepo.kode_plant.length > 4 ? 'P000' : findDepo.kode_plant,
+                      profit_center: findDepo.profit_center,
+                      cost_center: findDepo.cost_center,
+                      currency: 'IDR',
+                      applicant: 'Web Asset',
+                      user_responsible: findDepo.nama_pic_1,
+                      estimated_cost: total,
+                      application_date: moment().format('YYYYMMDD')
+                    }, // body raw
+                    {
+                      timeout: 1000 * 60 * 5,
+                      headers: {
+                        'Content-Type': 'application/json',
+                        'Cookie': `sap-usercontext=sap-client=${APP_CLIENT}` // eslint-disable-line
+                      }
+                    }
+                  )
+                  if (getIo && getIo.data !== undefined) {
+                    const inputBudgetIo = await axios.post(`${APP_SAP}/sap/bc/zapclaim?sap-client=${APP_CLIENT}&q=budget`,
+                      {
+                        internal_order: getIo.data.document_number,
+                        co_area: 'PP00',
+                        year: moment().format('YYYY'),
+                        amount: `${total}`,
+                        currency: 'IDR'
+                      }, // body raw
+                      {
+                        timeout: 1000 * 60 * 5,
+                        headers: {
+                          'Content-Type': 'application/json',
+                          'Cookie': `sap-usercontext=sap-client=${APP_CLIENT}` // eslint-disable-line
+                        }
+                      }
+                    )
+                    if (inputBudgetIo && inputBudgetIo.data !== undefined) {
+                      const findData = await pengadaan.findByPk(findIo[i].id)
+                      const findItem = await detail_item.findByPk(findDetail[x].id)
+                      if (findData && findItem) {
+                        const dataMain = {
+                          no_io: findDetail.length === 1 ? getIo.data.document_number : 'multiple'
+                        }
+                        const dataItem = {
+                          no_io: getIo.data.document_number
+                        }
+                        const updateMain = await findData.update(dataMain)
+                        const updateItem = await findItem.update(dataItem)
+                        cekTrue.push({ updateMain, updateItem, getIo: getIo.data, inputBudgetIo: inputBudgetIo.data })
+                      }
+                    } else {
+                      cekFalse.push({ mess: 'failed update io2', dataIo: findIo[i], dataDetail: findDetail[x] })
+                    }
+                  } else {
+                    cekFalse.push({ mess: 'failed update io3', dataIo: findIo[i], dataDetail: findDetail[x] })
+                  }
+                }
+              }
+              if (cekTrue.length > 0) {
+                return response(res, 'success update', { dataSuccess: cekTrue, dataFailed: cekFalse })
+              } else {
+                return response(res, 'failed update', { dataSuccess: cekTrue, dataFailed: cekFalse }, 404, false)
+              }
             }
           } else {
             for (let i = 0; i < findIo.length; i++) {
@@ -4261,13 +4382,13 @@ module.exports = {
         }
       })
       if (findData.length > 0) {
-        const findDepo = await depo.findOne({
-          where: {
-            kode_plant: findData[0].kode_plant
-          }
-        })
         const cek = []
         for (let i = 0; i < findData.length; i++) {
+          const findDepo = await depo.findOne({
+            where: {
+              kode_plant: findData[i].kode_plant
+            }
+          })
           const body = {
             id: findData[i].no_pengadaan_sap,
             companycode: 'PP01',
@@ -4276,8 +4397,8 @@ module.exports = {
             descript2: '',
             main_descript: findData[i].nama,
             costcenter: findDepo.cost_center,
-            plant: findDepo.kode_plant,
-            location: findDepo.kode_plant,
+            plant: findDepo.kode_plant.length === 4 ? findDepo.kode_plant : 'P000',
+            location: findDepo.kode_plant.length === 4 ? findDepo.kode_plant : 'P000',
             profit_ctr: findDepo.profit_center,
             invest_ord: findData[i].no_io
           }
