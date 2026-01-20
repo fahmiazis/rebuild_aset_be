@@ -3072,7 +3072,7 @@ module.exports = {
                   }
                 }
               )
-              cekChangeCost.push(changeCost)
+              cekChangeCost.push(changeCost.data)
               if ((parseInt(APP_CLIENT) === 110) || (changeCost && changeCost.data !== undefined && changeCost.data.succes === 'S')) {
                 const findData = await mutasi.findByPk(findMutasi[i].id)
                 if (findData) {
