@@ -55,6 +55,11 @@ route.patch('/underline', pengadaan.removeUnderline)
 // update info approval
 route.patch('/infoapp', pengadaan.createInfoApproval)
 
+// make approval
+route.patch('/makeapp/:id', pengadaan.makeApproval)
+route.delete('/delapp/:id', pengadaan.deleteApproval)
+route.patch('/saveapp', pengadaan.saveApproval)
+
 // detail item
 route.post('/item-add', pengadaan.addDetailItem)
 route.patch('/item-update', pengadaan.updateDetailItem)

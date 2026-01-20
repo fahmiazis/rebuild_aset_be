@@ -127,7 +127,9 @@ module.exports = {
           }
         })
         if (findDepo.length > 0) {
-          const dataDepo = []
+          const dataDepo = [
+            { kode_plant: 'HO' }
+          ]
           for (let i = 0; i < findDepo.length; i++) {
             if (listDepo !== 'all') {
               const depoArr = listDepo.split(',')
@@ -435,7 +437,7 @@ module.exports = {
     try {
       const level = req.user.level
       const kode = req.user.kode
-      // const name = req.user.name
+      const idUser = req.user.id
       const fullname = req.user.fullname
       // const { status } = req.query
       if (level === 5) {
@@ -591,7 +593,7 @@ module.exports = {
         const result = await pengadaan.findAll({
           where: {
             status_reject: 1,
-            menu_rev: 'Revisi Budget',
+            id_applicant: idUser,
             [Op.not]: [
               { status_form: '0' }
             ]
@@ -760,7 +762,7 @@ module.exports = {
             qty: results.qty,
             price: results.price.replace(/[^a-z0-9-]/g, ''),
             kategori: results.kategori,
-            kode_plant: kode,
+            kode_plant: kode || 'HO',
             tipe: results.tipe,
             jenis: results.jenis,
             no_ref: results.no_ref.replace(/_/g, '/'),
@@ -1081,10 +1083,10 @@ module.exports = {
   getApproveIo: async (req, res) => {
     try {
       const { no, type } = req.body
-      // const level = req.user.level
+      const level = req.user.level
       const kode = req.user.kode
       const findRole = await role.findAll()
-      if (type === 'revisi') {
+      if (type === 'revisi' && kode) {
         const result = await ttd.findAll({
           where: {
             [Op.or]: [
@@ -1252,7 +1254,7 @@ module.exports = {
               penyetuju.push(result[i])
             }
           }
-          return response(res, 'success get template approve', { result: { pembuat, pemeriksa, penyetuju } })
+          return response(res, 'success get template approve upper', { result: { pembuat, pemeriksa, penyetuju }, raw: result })
         } else {
           const result = await pengadaan.findAll({
             where: {
@@ -1322,10 +1324,7 @@ module.exports = {
               const finJenis = result.find(item => item.jenis === 'it') ? 'it' : 'non-it'
               const getApp = await approve.findAll({
                 where: {
-                  [Op.or]: [
-                    { nama_approve: `pengadaan io ${idUser}` },
-                    { id_user: idUser }
-                  ],
+                  nama_approve: `pengadaan io ${idUser}`,
                   [Op.and]: [
                     {
                       [Op.or]: [
@@ -1342,15 +1341,9 @@ module.exports = {
                   ]
                 }
               })
-              if (getApp) {
-                // const getArea = await user.findOne({
-                //   where: {
-                //     kode_plant: result[0].kode_plant
-                //   }
-                // })
+              if (getApp.length > 0) {
                 const hasil = []
                 for (let i = 0; i < getApp.length; i++) {
-                  // const cekApp = getApp[i].jabatan.toLowerCase() === 'aos' && result[0].kategori === 'return' && (level === 5 || level === 9)
                   const send = {
                     jabatan: getApp[i].jabatan,
                     jenis: getApp[i].jenis,
@@ -1370,12 +1363,77 @@ module.exports = {
                   }
                 }
                 if (hasil.length === getApp.length) {
-                  return response(res, 'success get template approve', { result: hasil })
+                  const result = await ttd.findAll({
+                    where: {
+                      [Op.or]: [
+                        { no_doc: no },
+                        { no_pengadaan: no }
+                      ]
+                    }
+                  })
+                  if (result.length > 0) {
+                    const penyetuju = []
+                    const pembuat = []
+                    const pemeriksa = []
+                    for (let i = 0; i < result.length; i++) {
+                      if (result[i].sebagai === 'pembuat') {
+                        pembuat.push(result[i])
+                      } else if (result[i].sebagai === 'pemeriksa') {
+                        pemeriksa.push(result[i])
+                      } else if (result[i].sebagai === 'penyetuju') {
+                        penyetuju.push(result[i])
+                      }
+                    }
+                    return response(res, 'success get template approve non kode', { result: { pembuat, pemeriksa, penyetuju }, raw: result })
+                  } else {
+                    return response(res, 'failed get data', {}, 404, false)
+                  }
                 } else {
                   return response(res, 'failed get data', {}, 404, false)
                 }
               } else {
-                return response(res, 'failed get data', {}, 404, false)
+                const send = {
+                  jabatan: findRole.find(item => item.nomor === level).name,
+                  jenis: 'all',
+                  sebagai: 'pembuat',
+                  kategori: 'all',
+                  no_doc: no,
+                  struktur: 'all',
+                  way_app: 'web',
+                  status_view: 'visible',
+                  id_role: level,
+                  id_user: idUser
+                }
+                const makeApp = await ttd.create(send)
+                if (makeApp) {
+                  const result = await ttd.findAll({
+                    where: {
+                      [Op.or]: [
+                        { no_doc: no },
+                        { no_pengadaan: no }
+                      ]
+                    }
+                  })
+                  if (result.length > 0) {
+                    const penyetuju = []
+                    const pembuat = []
+                    const pemeriksa = []
+                    for (let i = 0; i < result.length; i++) {
+                      if (result[i].sebagai === 'pembuat') {
+                        pembuat.push(result[i])
+                      } else if (result[i].sebagai === 'pemeriksa') {
+                        pemeriksa.push(result[i])
+                      } else if (result[i].sebagai === 'penyetuju') {
+                        penyetuju.push(result[i])
+                      }
+                    }
+                    return response(res, 'success get template approve non kode', { result: { pembuat, pemeriksa, penyetuju }, raw: result })
+                  } else {
+                    return response(res, 'failed get data', {}, 404, false)
+                  }
+                } else {
+                  return response(res, 'failed get data', {}, 404, false)
+                }
               }
             }
           } else {
@@ -1390,18 +1448,24 @@ module.exports = {
   makeApproval: async (req, res) => {
     try {
       const id = req.params.id
-      const { dataApp } = req.body
+      const dataApp = {}
+      for (const key in req.body) {
+        if (key.startsWith('dataApp[')) {
+          const newKey = key.replace('dataApp[', '').replace(']', '')
+          dataApp[newKey] = req.body[key]
+        }
+      }
       const send = {
         jabatan: dataApp.jabatan,
         jenis: dataApp.jenis,
         sebagai: dataApp.sebagai,
         kategori: dataApp.kategori,
-        no_doc: dataApp.no,
+        no_doc: dataApp.no_doc,
         struktur: dataApp.struktur,
         way_app: dataApp.way_app,
-        id_role: dataApp.idRole,
+        id_role: dataApp.id_role,
         status_view: dataApp.status_view,
-        id_user: dataApp.idUser
+        id_user: dataApp.id_user
       }
       const findData = await ttd.findByPk(id)
       if (findData) {
@@ -1425,7 +1489,101 @@ module.exports = {
   },
   saveApproval: async (req, res) => {
     try {
-      console.log('wait ngerjain yg lain dulu')
+      const { no } = req.body
+      const findIo = await pengadaan.findOne({
+        where: {
+          no_pengadaan: no
+        }
+      })
+      const findData = await ttd.findAll({
+        where: {
+          no_doc: no
+        }
+      })
+      if (findData) {
+        const findApp = await approve.findAll({
+          where: {
+            nama_approve: `pengadaan io ${findIo.id_applicant}`
+          }
+        })
+        if (findApp.length > 0) {
+          const cekDel = []
+          for (let i = 0; i < findApp.length; i++) {
+            const findDel = await approve.findByPk(findApp[i].id)
+            if (findDel) {
+              await findDel.destroy()
+              cekDel.push(findDel)
+            }
+          }
+          if (cekDel.length > 0) {
+            const cek = []
+            for (let i = 0; i < findData.length; i++) {
+              const data = {
+                jabatan: findData[i].jabatan,
+                jenis: findData[i].jenis,
+                sebagai: findData[i].sebagai,
+                kategori: findData[i].kategori,
+                nama_approve: `pengadaan io ${findIo.id_applicant}`,
+                tipe: 'user',
+                kode_plant: findIo.id_applicant,
+                id_user: findIo.id_applicant,
+                struktur: findData[i].struktur,
+                way_app: findData[i].way_app,
+                status_view: findData[i].status_view
+              }
+              const createApp = await approve.create(data)
+              cek.push(createApp)
+            }
+            if (cek.length > 0) {
+              return response(res, 'success save approval')
+            } else {
+              return response(res, 'failed save approval', {}, 404, false)
+            }
+          } else {
+            return response(res, 'failed save approval', {}, 404, false)
+          }
+        } else {
+          const cek = []
+          for (let i = 0; i < findData.length; i++) {
+            const data = {
+              jabatan: findData[i].jabatan,
+              jenis: findData[i].jenis,
+              sebagai: findData[i].sebagai,
+              kategori: findData[i].kategori,
+              nama_approve: `pengadaan io ${findIo.id_applicant}`,
+              tipe: 'user',
+              kode_plant: findIo.id_applicant,
+              id_user: findIo.id_applicant,
+              struktur: findData[i].struktur,
+              way_app: findData[i].way_app,
+              status_view: findData[i].status_view
+            }
+            const createApp = await approve.create(data)
+            cek.push(createApp)
+          }
+          if (cek.length > 0) {
+            return response(res, 'success save approval')
+          } else {
+            return response(res, 'failed save approval', {}, 404, false)
+          }
+        }
+      } else {
+        return response(res, 'failed save approval', {}, 404, false)
+      }
+    } catch (error) {
+      return response(res, error.message, {}, 500, false)
+    }
+  },
+  deleteApproval: async (req, res) => {
+    try {
+      const id = req.params.id
+      const findData = await ttd.findByPk(id)
+      if (findData) {
+        await findData.destroy()
+        return response(res, 'success delete approval')
+      } else {
+        return response(res, 'failed delete approval', {}, 500, false)
+      }
     } catch (error) {
       return response(res, error.message, {}, 500, false)
     }
@@ -4140,12 +4298,12 @@ module.exports = {
                   no_pengadaan: no
                 }
               })
-              const findDepo = await depo.findOne({
-                where: {
-                  kode_plant: findIo[i].kode_plant
-                }
-              })
               for (let x = 0; x < findTemp.length; x++) {
+                const findDepo = await depo.findOne({
+                  where: {
+                    kode_plant: findTemp[x].kode_plant
+                  }
+                })
                 const findId = await asset.findOne({
                   where: {
                     no_asset: findTemp[x].no_asset

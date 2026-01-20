@@ -1,4 +1,4 @@
-const { resmail, tempmail, ttd, role, depo, user, pengadaan, disposal, mutasi, stock, role_user } = require('../models') // eslint-disable-line
+const { resmail, tempmail, ttd, role, depo, user, pengadaan, disposal, mutasi, stock, role_user, detail_item } = require('../models') // eslint-disable-line
 const joi = require('joi')
 const { Op } = require('sequelize')
 const response = require('../helpers/response')
@@ -2084,6 +2084,1601 @@ module.exports = {
         }
       } else {
         return response(res, 'failed get email 1', { findRole, findDepo, findTrans, noTrans }, 404, false)
+      }
+    } catch (error) {
+      const stackLines = error.stack ? error.stack.split('\n') : ['', '']
+      const errorLine = stackLines ? stackLines[1] : ''
+      return response(res, error.message, { errorLine }, 500, false)
+    }
+  },
+  draftEmailHo: async (req, res) => {
+    try {
+      const name = req.user.name
+      const level = req.user.level
+      const { no, kode, tipe, menu, jenis, typeReject, indexApp, listData } = req.body
+      const transaksi = jenis === 'pengadaan'
+        ? pengadaan : (jenis === 'disposal' || jenis === 'persetujuan') // eslint-disable-line
+          ? disposal : jenis === 'mutasi'                               // eslint-disable-line
+            ? mutasi : jenis === 'user'                                 // eslint-disable-line
+              ? user : stock                                            // eslint-disable-line
+
+      const noTrans = jenis === 'pengadaan'
+        ? { no_pengadaan: no } : jenis === 'disposal'     // eslint-disable-line
+          ? { no_disposal: no } : jenis === 'persetujuan' // eslint-disable-line
+            ? { no_persetujuan: no } : jenis === 'mutasi' // eslint-disable-line
+              ? { no_mutasi: no } : jenis === 'user'      // eslint-disable-line
+                ? { mpn_number: no } : { no_stock: no }   // eslint-disable-line
+
+      const findAllRole = await role.findAll()
+
+      const roleHo = findAllRole.find(item => parseInt(item.nomor) === 9) ? findAllRole.find(item => parseInt(item.nomor) === 9).name : ''
+      const roleAos = findAllRole.find(item => parseInt(item.nomor) === 5) ? findAllRole.find(item => parseInt(item.nomor) === 5).name : ''
+      const findTrans = await transaksi.findOne({
+        where: {
+        // noTrans,
+          [Op.and]: [
+            noTrans,
+            tipe === 'revisi' ? { [Op.not]: { user_reject: null } } : { [Op.not]: { id: null } }
+          ]
+        }
+      })
+
+      const findUserLevel = await user.findOne({
+        where: {
+          id: findTrans.id_applicant
+        }
+      })
+
+      const cekLevel = findUserLevel.user_level
+
+      const findAllTrans = await transaksi.findAll({
+        where: {
+          [Op.and]: [
+            noTrans
+          ]
+        }
+      })
+      const findRole = await role.findOne({
+        where: {
+          nomor: level
+        }
+      })
+
+      const findDetail = await detail_item.findOne({
+        where: {
+          pengadaan_id: findTrans.id
+        }
+      })
+
+      const costCtr = findDetail.cost_center.split('-')[1]
+
+      const findDepo = await depo.findOne({
+        where: {
+          cost_center: costCtr
+        },
+        attributes: {
+          exclude: ['nama_pic_4', 'nama_pic_3']
+        }
+      })
+
+      if (findRole && findTrans && findAllTrans.length > 0) {
+        const listName = Object.values(findDepo.dataValues)
+        if (tipe === 'submit') {
+          const findDraft = await tempmail.findOne({
+            where: {
+              [Op.and]: [
+                { type: tipe },
+                { menu: menu }
+              ],
+              [Op.or]: [
+                { access: { [Op.like]: '%all' } },
+                { access: { [Op.like]: `%${kode}` } }
+              ]
+            }
+          })
+          if (findDraft) {
+            const temp = []
+            const arrLevel = []
+            for (let i = 0; i < 1; i++) {
+              const findDraftUser = await user.findOne({
+                where: {
+                  id: findTrans.id_applicant
+                },
+                include: [
+                  {
+                    model: role,
+                    as: 'role'
+                  }
+                ]
+              })
+              if (findDraftUser) {
+                temp.push(findDraftUser)
+              }
+            }
+            if (temp.length > 0) {
+              let noLevel = null
+              const cek1 = (parseInt(findTrans.status_form) === 1 && jenis === 'disposal')
+              const cek2 = (parseInt(findTrans.status_form) === 1 || parseInt(findTrans.status_form) === 9 || (parseInt(findTrans.status_form) === 4 && jenis === 'mutasi'))
+              const cek3 = (parseInt(findTrans.status_form) === 26 && jenis === 'disposal')
+              const cekEksSell = (parseInt(findTrans.status_form) === 4 && jenis === 'disposal' && findTrans.nilai_jual !== '0')
+              const cekEksDispose = (parseInt(findTrans.status_form) === 4 && jenis === 'disposal' && findTrans.nilai_jual === '0')
+              const cekTax = (parseInt(findTrans.status_form) === 5 && jenis === 'disposal')
+              const cekFinal = (parseInt(findTrans.status_form) === 7 && jenis === 'disposal')
+              const cekUser = parseInt(level) === 50 && jenis === 'user'
+              const cekUserVerif = parseInt(level) === 1 && jenis === 'user'
+              const tipeStat = cek1 ? 6 : cekEksSell ? 3 : cekEksDispose ? 5 : cekTax ? 4 : cek2 || cek3 || cekFinal ? cekLevel : cekUser ? 32 : cekUserVerif ? 50 : 2
+              // const tipeStat = 5
+              for (let i = 0; i < 1; i++) {
+                const findLevel = await role.findOne({
+                  where: {
+                    nomor: tipeStat
+                  }
+                })
+                if (findLevel) {
+                  noLevel = findLevel
+                }
+              }
+              if (noLevel.type === 'area') {
+                const findDataUser = await user.findAll({
+                  where: {
+                    user_level: noLevel.nomor
+                  },
+                  include: [
+                    {
+                      model: role,
+                      as: 'role'
+                    }
+                  ]
+                })
+                const findRoleUser = await role_user.findAll({
+                  where: {
+                    id_role: noLevel.nomor
+                  },
+                  include: [
+                    {
+                      model: user,
+                      as: 'detail_user'
+                    },
+                    {
+                      model: role,
+                      as: 'detail_role'
+                    }
+                  ]
+                })
+                const dataRole = []
+                for (let i = 0; i < findRoleUser.length; i++) {
+                  if (findRoleUser[i].detail_user !== undefined && findRoleUser[i].detail_user !== null && findRoleUser[i].detail_user.dataValues !== undefined && findRoleUser[i].detail_user.dataValues !== null) {
+                    dataRole.push({ ...findRoleUser[i].detail_user.dataValues, role: findRoleUser[i].detail_role })
+                  }
+                }
+                const findUser = [
+                  ...findDataUser,
+                  ...dataRole
+                ]
+                if (findUser.length > 0) {
+                  let toMail = null
+                  for (let i = 0; i < findUser.length; i++) {
+                    const findName = findUser[i].fullname === null ? '' : findUser[i].fullname
+                    const findEmail = findUser[i].email === null ? '' : findUser[i].email
+                    if (listName.find(e => e !== null && (e.toString().toLowerCase() === findName.toLowerCase() || e.toString().toLowerCase() === findEmail.toLowerCase())) !== undefined) {
+                      toMail = findUser[i]
+                    }
+                  }
+                  if (toMail !== null) {
+                    if (findDraft) {
+                      return response(res, 'success get draft email', { from: name, to: toMail, cc: temp, result: findDraft })
+                    } else {
+                      return response(res, 'failed get email 2', { toMail }, 404, false)
+                    }
+                  } else {
+                    return response(res, 'failed get email 1 king submit', { toMail, findUser, listName }, 404, false)
+                  }
+                } else {
+                  return response(res, 'failed get email 0', { findUser }, 404, false)
+                }
+              } else {
+                const findUser = await user.findOne({
+                  where: {
+                    user_level: noLevel.nomor
+                  },
+                  include: [
+                    {
+                      model: role,
+                      as: 'role'
+                    }
+                  ]
+                })
+                if (findUser) {
+                  return response(res, 'success get draft email', { from: name, to: findUser, cc: temp, result: findDraft })
+                } else {
+                  return response(res, 'failed get email5', { findUser }, 404, false)
+                }
+              }
+            } else {
+              return response(res, 'failed get email4 submit', { temp, arrLevel }, 404, false)
+            }
+          } else {
+            return response(res, 'failed get email3', { findDraft }, 404, false)
+          }
+        } else if (tipe === 'approve') {
+          const findApp = await ttd.findAll({
+            where: {
+              no_doc: no
+            }
+          })
+          if (findApp.length > 0) {
+            const findDraft = await tempmail.findOne({
+              where: {
+                [Op.and]: [
+                  { type: { [Op.like]: `%${tipe}` } },
+                  { menu: { [Op.like]: `%${menu}` } }
+                ],
+                [Op.or]: [
+                  { access: { [Op.like]: '%all' } },
+                  { access: { [Op.like]: `%${kode}` } }
+                ]
+              }
+            })
+            if (findDraft) {
+              const temp = []
+              const firstArrCc = findDraft.cc.split(',')
+              const arrCc = firstArrCc.filter(item => cekLevel === 5 ? item !== roleHo : cekLevel === 9 && item !== roleAos)
+              let cekCC = ''
+              if (jenis === 'persetujuan') {
+                cekCC = 'persetujuan'
+                for (let x = 0; x < listData.length; x++) {
+                  const findDepo = await depo.findOne({
+                    where: {
+                      kode_plant: listData[x]
+                    },
+                    attributes: {
+                      exclude: ['nama_pic_4', 'nama_pic_3']
+                    }
+                  })
+                  const listName = Object.values(findDepo.dataValues)
+                  for (let j = 0; j < arrCc.length; j++) {
+                    const findLevel = await role.findOne({
+                      where: {
+                        name: arrCc[j]
+                      }
+                    })
+                    if (findLevel && findLevel.type === 'area') {
+                      const findDataUser = await user.findAll({
+                        where: {
+                          user_level: findLevel.nomor
+                        },
+                        include: [
+                          {
+                            model: role,
+                            as: 'role'
+                          }
+                        ]
+                      })
+                      const findRoleUser = await role_user.findAll({
+                        where: {
+                          id_role: findLevel.nomor
+                        },
+                        include: [
+                          {
+                            model: user,
+                            as: 'detail_user'
+                          },
+                          {
+                            model: role,
+                            as: 'detail_role'
+                          }
+                        ]
+                      })
+                      const dataRole = []
+                      for (let y = 0; y < findRoleUser.length; y++) {
+                        if (findRoleUser[y].detail_user !== undefined && findRoleUser[y].detail_user !== null && findRoleUser[y].detail_user.dataValues !== undefined && findRoleUser[y].detail_user.dataValues !== null) {
+                          dataRole.push({ ...findRoleUser[y].detail_user.dataValues, role: findRoleUser[y].detail_role })
+                        }
+                      }
+                      const findDraftUser = [
+                        ...findDataUser,
+                        ...dataRole
+                      ]
+                      if (findDraftUser) {
+                        for (let i = 0; i < findDraftUser.length; i++) {
+                          const findName = findDraftUser[i].fullname === null ? '' : findDraftUser[i].fullname
+                          const findEmail = findDraftUser[i].email === null ? '' : findDraftUser[i].email
+                          if (cekLevel === 9) {
+                            const cekBm = findDepo.nama_bm.toString().toLowerCase() === findName.toLowerCase() || findDepo.nama_bm.toString().toLowerCase() === findEmail.toLowerCase()
+                            const cekOm = findDepo.nama_om.toString().toLowerCase() === findName.toLowerCase() || findDepo.nama_om.toString().toLowerCase() === findEmail.toLowerCase()
+                            const cekAos = findDepo.nama_aos.toString().toLowerCase() === findName.toLowerCase() || findDepo.nama_aos.toString().toLowerCase() === findEmail.toLowerCase()
+                            if (cekBm || cekOm || cekAos) {
+                              const cekTemp = temp.find(item => (item.fullname.toString().toLowerCase() === findName.toLowerCase() || item.email.toString().toLowerCase() === findEmail.toLowerCase()))
+                              if (cekTemp === undefined) {
+                                temp.push(findDraftUser[i])
+                              }
+                            }
+                          } else {
+                            if (listName.find(e => e !== null && (e.toString().toLowerCase() === findName.toLowerCase() || e.toString().toLowerCase() === findEmail.toLowerCase())) !== undefined) {
+                              const cekTemp = temp.find(item => (item.fullname.toString().toLowerCase() === findName.toLowerCase() || item.email.toString().toLowerCase() === findEmail.toLowerCase()))
+                              if (cekTemp === undefined) {
+                                temp.push(findDraftUser[i])
+                              }
+                            }
+                          }
+                        }
+                      }
+                    } else if (findLevel && findLevel.type !== 'area') {
+                      const findDraftUser = await user.findOne({
+                        where: {
+                          user_level: findLevel.nomor
+                        },
+                        include: [
+                          {
+                            model: role,
+                            as: 'role'
+                          }
+                        ]
+                      })
+                      if (findDraftUser) {
+                        const findName = findDraftUser.fullname === null ? '' : findDraftUser.fullname
+                        const findEmail = findDraftUser.email === null ? '' : findDraftUser.email
+                        const cekTemp = temp.find(item => (item.fullname.toString().toLowerCase() === findName.toLowerCase() || item.email.toString().toLowerCase() === findEmail.toLowerCase()))
+                        if (cekTemp === undefined) {
+                          temp.push(findDraftUser)
+                        }
+                      }
+                    }
+                  }
+                }
+              } else {
+                cekCC = 'bukan persetujuan'
+                for (let i = 0; i < 1; i++) {
+                  const findDraftUser = await user.findOne({
+                    where: {
+                      id: findTrans.id_applicant
+                    },
+                    include: [
+                      {
+                        model: role,
+                        as: 'role'
+                      }
+                    ]
+                  })
+                  if (findDraftUser) {
+                    temp.push(findDraftUser)
+                  }
+                }
+              }
+              if (temp.length > 0) {
+                let noLevel = null
+                let arr = null
+                console.log(findApp)
+                for (let i = 0; i < findApp.length; i++) {
+                  if (jenis === 'mutasi') {
+                    const convIndex = (findApp.length - 1) - parseInt(indexApp === 'first' ? (findApp.length - 1) : indexApp)
+                    arr = convIndex + 1
+                    const findLevel = await role.findOne({
+                      where: {
+                        name: (findApp[arr].jabatan === roleAos && jenis === 'mutasi' && findTrans.kode_plant_rec.length > 4) ? roleHo : findApp[arr].jabatan
+                      }
+                    })
+                    if (findLevel) {
+                      noLevel = findLevel
+                    }
+                    break
+                  } else if (findRole.name === findApp[i].jabatan) {
+                    arr = i + 1
+                    const findLevel = await role.findOne({
+                      where: {
+                        name: (findApp[arr].jabatan === roleAos && jenis === 'mutasi' && findTrans.kode_plant_rec.length > 4) ? roleHo : findApp[arr].jabatan
+                      }
+                    })
+                    if (findLevel) {
+                      noLevel = findLevel
+                    }
+                    break
+                  } else if (parseInt(findRole.nomor) === 2 && jenis === 'persetujuan') {
+                    arr = 0
+                    const findLevel = await role.findOne({
+                      where: {
+                        name: findApp[arr].jabatan
+                      }
+                    })
+                    if (findLevel) {
+                      noLevel = findLevel
+                    }
+                    break
+                  } else if (jenis === 'persetujuan') {
+                    const convIndex = (findApp.length - 1) - parseInt(indexApp === 'first' ? (findApp.length) : indexApp)
+                    arr = convIndex + 1
+                    const findLevel = await role.findOne({
+                      where: {
+                        name: findApp[arr].jabatan
+                      }
+                    })
+                    if (findLevel) {
+                      noLevel = findLevel
+                    }
+                    break
+                  }
+                }
+                if (noLevel.type === 'area') {
+                  const findDataUser = await user.findAll({
+                    where: {
+                      user_level: noLevel.nomor
+                    },
+                    include: [
+                      {
+                        model: role,
+                        as: 'role'
+                      }
+                    ]
+                  })
+                  const findRoleUser = await role_user.findAll({
+                    where: {
+                      id_role: noLevel.nomor
+                    },
+                    include: [
+                      {
+                        model: user,
+                        as: 'detail_user'
+                      },
+                      {
+                        model: role,
+                        as: 'detail_role'
+                      }
+                    ]
+                  })
+                  const dataRole = []
+                  for (let i = 0; i < findRoleUser.length; i++) {
+                    if (findRoleUser[i].detail_user !== undefined && findRoleUser[i].detail_user !== null && findRoleUser[i].detail_user.dataValues !== undefined && findRoleUser[i].detail_user.dataValues !== null) {
+                      dataRole.push({ ...findRoleUser[i].detail_user.dataValues, role: findRoleUser[i].detail_role })
+                    }
+                  }
+                  const findUser = [
+                    ...findDataUser,
+                    ...dataRole
+                  ]
+                  const cekName = []
+                  if (findUser.length > 0) {
+                    if (jenis === 'mutasi' && findApp[arr].struktur === 'penerima') {
+                      const findArea = await depo.findOne({
+                        where: {
+                          kode_plant: findTrans.kode_plant_rec
+                        }
+                      })
+                      const listUser = Object.values(findArea.dataValues)
+                      let toMail = null
+                      for (let i = 0; i < findUser.length; i++) {
+                        const findName = findUser[i].fullname === null ? '' : findUser[i].fullname
+                        const findEmail = findUser[i].email === null ? '' : findUser[i].email
+                        cekName.push(findName)
+                        if (cekLevel === 9) {
+                          const cekBm = findArea.nama_bm.toString().toLowerCase() === findName.toLowerCase() || findArea.nama_bm.toString().toLowerCase() === findEmail.toLowerCase()
+                          const cekOm = findArea.nama_om.toString().toLowerCase() === findName.toLowerCase() || findArea.nama_om.toString().toLowerCase() === findEmail.toLowerCase()
+                          const cekAos = findArea.nama_aos.toString().toLowerCase() === findName.toLowerCase() || findArea.nama_aos.toString().toLowerCase() === findEmail.toLowerCase()
+                          if (cekBm || cekOm || cekAos) {
+                            toMail = findUser[i]
+                          }
+                        } else {
+                          if (listUser.find(e => e !== null && (e.toString().toLowerCase() === findName.toLowerCase() || e.toString().toLowerCase() === findEmail.toLowerCase())) !== undefined) {
+                            toMail = findUser[i]
+                          }
+                        }
+                      }
+                      if (toMail !== null) {
+                        if (findDraft) {
+                          return response(res, 'success get draft email area', { from: name, to: toMail, cc: temp, result: findDraft, findDepo })
+                        } else {
+                          return response(res, 'failed get emai7l', { toMail, findUser, listUser, cekName }, 404, false)
+                        }
+                      } else {
+                        return response(res, 'failed get emai6llll', { toMail, findUser, listUser, cekName }, 404, false)
+                      }
+                    } else {
+                      let toMail = null
+                      for (let i = 0; i < findUser.length; i++) {
+                        const findName = findUser[i].fullname === null ? '' : findUser[i].fullname
+                        const findEmail = findUser[i].email === null ? '' : findUser[i].email
+                        cekName.push(findName)
+                        if (cekLevel === 9) {
+                          const cekBm = findDepo.nama_bm.toString().toLowerCase() === findName.toLowerCase() || findDepo.nama_bm.toString().toLowerCase() === findEmail.toLowerCase()
+                          const cekOm = findDepo.nama_om.toString().toLowerCase() === findName.toLowerCase() || findDepo.nama_om.toString().toLowerCase() === findEmail.toLowerCase()
+                          if (cekBm || cekOm) {
+                            toMail = findUser[i]
+                          }
+                        } else {
+                          if (listName.find(e => e !== null && (e.toString().toLowerCase() === findName.toLowerCase() || e.toString().toLowerCase() === findEmail.toLowerCase())) !== undefined) {
+                            toMail = findUser[i]
+                          }
+                        }
+                      }
+                      if (toMail !== null) {
+                        if (findDraft) {
+                          return response(res, 'success get draft email area', { from: name, to: toMail, cc: temp, result: findDraft, findDepo, noLevel, findRole, findApp })
+                        } else {
+                          return response(res, 'failed get emai7l', { toMail, findUser, listName, cekName }, 404, false)
+                        }
+                      } else {
+                        return response(res, 'failed get emai6llll', { toMail, findUser, listName, cekName }, 404, false)
+                      }
+                    }
+                  } else {
+                    return response(res, 'failed get emai5l', { findUser }, 404, false)
+                  }
+                } else {
+                  const findUser = await user.findOne({
+                    where: {
+                      user_level: noLevel.nomor
+                    },
+                    include: [
+                      {
+                        model: role,
+                        as: 'role'
+                      }
+                    ]
+                  })
+                  if (findUser) {
+                    return response(res, 'success get draft email nasional', { from: name, to: findUser, cc: temp, result: findDraft, findDepo, noLevel, cekCC, listData })
+                  } else {
+                    return response(res, 'failed get emai4l1', { findUser, noLevel }, 404, false)
+                  }
+                }
+              } else {
+                return response(res, 'failed get emai1l not found cc email', { temp, listName, findDepo }, 404, false)
+              }
+            } else {
+              return response(res, 'failed get emai2l', { findDraft }, 404, false)
+            }
+          } else {
+            return response(res, 'failed get emai3l', { findApp }, 404, false)
+          }
+        } else if (tipe === 'full approve') {
+          const findDraft = await tempmail.findOne({
+            where: {
+              [Op.and]: [
+                { type: tipe },
+                { menu: menu }
+              ],
+              [Op.or]: [
+                { access: { [Op.like]: '%all' } },
+                { access: { [Op.like]: `%${kode}` } }
+              ]
+            }
+          })
+          if (findDraft) {
+            const temp = []
+            const firstArrCc = findDraft.cc.split(',')
+            const arrCc = firstArrCc.filter(item => cekLevel === 5 ? item !== roleHo : cekLevel === 9 && item !== roleAos)
+            if (jenis === 'persetujuan') {
+              for (let x = 0; x < listData.length; x++) {
+                const findDepo = await depo.findOne({
+                  where: {
+                    kode_plant: listData[x]
+                  },
+                  attributes: {
+                    exclude: ['nama_pic_4', 'nama_pic_3']
+                  }
+                })
+                const listName = Object.values(findDepo.dataValues)
+                for (let i = 0; i < arrCc.length; i++) {
+                  const findLevel = await role.findOne({
+                    where: {
+                      name: arrCc[i]
+                    }
+                  })
+                  if (findLevel && findLevel.type === 'area') {
+                    const findDataUser = await user.findAll({
+                      where: {
+                        user_level: findLevel.nomor
+                      },
+                      include: [
+                        {
+                          model: role,
+                          as: 'role'
+                        }
+                      ]
+                    })
+                    const findRoleUser = await role_user.findAll({
+                      where: {
+                        id_role: findLevel.nomor
+                      },
+                      include: [
+                        {
+                          model: user,
+                          as: 'detail_user'
+                        },
+                        {
+                          model: role,
+                          as: 'detail_role'
+                        }
+                      ]
+                    })
+                    const dataRole = []
+                    for (let i = 0; i < findRoleUser.length; i++) {
+                      if (findRoleUser[i].detail_user !== undefined && findRoleUser[i].detail_user !== null && findRoleUser[i].detail_user.dataValues !== undefined && findRoleUser[i].detail_user.dataValues !== null) {
+                        dataRole.push({ ...findRoleUser[i].detail_user.dataValues, role: findRoleUser[i].detail_role })
+                      }
+                    }
+                    const findDraftUser = [
+                      ...findDataUser,
+                      ...dataRole
+                    ]
+                    if (findDraftUser) {
+                      for (let i = 0; i < findDraftUser.length; i++) {
+                        const findName = findDraftUser[i].fullname === null ? '' : findDraftUser[i].fullname
+                        const findEmail = findDraftUser[i].email === null ? '' : findDraftUser[i].email
+                        if (cekLevel === 9) {
+                          const cekBm = findDepo.nama_bm.toString().toLowerCase() === findName.toLowerCase() || findDepo.nama_bm.toString().toLowerCase() === findEmail.toLowerCase()
+                          const cekOm = findDepo.nama_om.toString().toLowerCase() === findName.toLowerCase() || findDepo.nama_om.toString().toLowerCase() === findEmail.toLowerCase()
+                          const cekAos = findDepo.nama_aos.toString().toLowerCase() === findName.toLowerCase() || findDepo.nama_aos.toString().toLowerCase() === findEmail.toLowerCase()
+                          if (cekBm || cekOm || cekAos) {
+                            const cekTemp = temp.find(item => (item.fullname.toString().toLowerCase() === findName.toLowerCase() || item.email.toString().toLowerCase() === findEmail.toLowerCase()))
+                            if (cekTemp === undefined) {
+                              temp.push(findDraftUser[i])
+                            }
+                          }
+                        } else {
+                          if (listName.find(e => e !== null && (e.toString().toLowerCase() === findName.toLowerCase() || e.toString().toLowerCase() === findEmail.toLowerCase())) !== undefined) {
+                            const cekTemp = temp.find(item => (item.fullname.toString().toLowerCase() === findName.toLowerCase() || item.email.toString().toLowerCase() === findEmail.toLowerCase()))
+                            if (cekTemp === undefined) {
+                              temp.push(findDraftUser[i])
+                            }
+                          }
+                        }
+                      }
+                    }
+                  } else if (findLevel && findLevel.type !== 'area') {
+                    const findDraftUser = await user.findOne({
+                      where: {
+                        user_level: findLevel.nomor
+                      },
+                      include: [
+                        {
+                          model: role,
+                          as: 'role'
+                        }
+                      ]
+                    })
+                    if (findDraftUser) {
+                      const findName = findDraftUser.fullname === null ? '' : findDraftUser.fullname
+                      const findEmail = findDraftUser.email === null ? '' : findDraftUser.email
+                      const cekTemp = temp.find(item => (item.fullname.toString().toLowerCase() === findName.toLowerCase() || item.email.toString().toLowerCase() === findEmail.toLowerCase()))
+                      if (cekTemp === undefined) {
+                        temp.push(findDraftUser)
+                      }
+                    }
+                  }
+                }
+              }
+              if (temp.length > 0) {
+                let noLevel = null
+                const tipeStat = cekLevel
+                for (let i = 0; i < 1; i++) {
+                  const findLevel = await role.findOne({
+                    where: {
+                      nomor: tipeStat
+                    }
+                  })
+                  if (findLevel) {
+                    noLevel = findLevel
+                  }
+                }
+                if (noLevel.type === 'area') {
+                  const findDataUser = await user.findAll({
+                    where: {
+                      user_level: noLevel.nomor
+                    },
+                    include: [
+                      {
+                        model: role,
+                        as: 'role'
+                      }
+                    ]
+                  })
+                  const findRoleUser = await role_user.findAll({
+                    where: {
+                      id_role: noLevel.nomor
+                    },
+                    include: [
+                      {
+                        model: user,
+                        as: 'detail_user'
+                      },
+                      {
+                        model: role,
+                        as: 'detail_role'
+                      }
+                    ]
+                  })
+                  const dataRole = []
+                  for (let i = 0; i < findRoleUser.length; i++) {
+                    if (findRoleUser[i].detail_user !== undefined && findRoleUser[i].detail_user !== null && findRoleUser[i].detail_user.dataValues !== undefined && findRoleUser[i].detail_user.dataValues !== null) {
+                      dataRole.push({ ...findRoleUser[i].detail_user.dataValues, role: findRoleUser[i].detail_role })
+                    }
+                  }
+                  const findUser = [
+                    ...findDataUser,
+                    ...dataRole
+                  ]
+                  if (findUser.length > 0) {
+                    const toMail = []
+                    for (let x = 0; x < listData.length; x++) {
+                      const findDepo = await depo.findOne({
+                        where: {
+                          kode_plant: listData[x]
+                        },
+                        attributes: {
+                          exclude: ['nama_pic_4', 'nama_pic_3']
+                        }
+                      })
+                      const listName = Object.values(findDepo.dataValues)
+                      for (let i = 0; i < findUser.length; i++) {
+                        const findName = findUser[i].fullname === null ? '' : findUser[i].fullname
+                        const findEmail = findUser[i].email === null ? '' : findUser[i].email
+                        const findKode = findUser[i].kode_plant === null ? '' : findUser[i].kode_plant
+                        if (noLevel.nomor === 5) {
+                          if (findDepo.kode_plant === findKode && (findDepo.nama_aos.toString().toLowerCase() === findName.toLowerCase() || findDepo.nama_aos.toString().toLowerCase() === findEmail.toLowerCase())) {
+                            const cekTo = toMail.find(item => (item.fullname === findUser[i].fullname))
+                            if (cekTo === undefined) {
+                              toMail.push(findUser[i])
+                            }
+                          }
+                        } else {
+                          if (listName.find(e => e !== null && (e.toString().toLowerCase() === findName.toLowerCase() || e.toString().toLowerCase() === findEmail.toLowerCase())) !== undefined) {
+                            const cekTo = toMail.find(item => (item.fullname === findUser[i].fullname))
+                            if (cekTo === undefined) {
+                              toMail.push(findUser[i])
+                            }
+                          }
+                        }
+                      }
+                    }
+                    if (toMail !== null) {
+                      if (findDraft) {
+                        return response(res, 'success get draft email', { from: name, to: toMail, cc: temp, result: findDraft })
+                      } else {
+                        return response(res, 'failed get email 2', { toMail }, 404, false)
+                      }
+                    } else {
+                      return response(res, 'failed get email 12 king', { toMail, findUser, listName }, 404, false)
+                    }
+                  } else {
+                    return response(res, 'failed get email 0', { findUser }, 404, false)
+                  }
+                } else {
+                  const findUser = await user.findOne({
+                    where: {
+                      user_level: noLevel.nomor
+                    },
+                    include: [
+                      {
+                        model: role,
+                        as: 'role'
+                      }
+                    ]
+                  })
+                  if (findUser) {
+                    return response(res, 'success get draft email', { from: name, to: findUser, cc: temp, result: findDraft })
+                  } else {
+                    return response(res, 'failed get email5', { findUser }, 404, false)
+                  }
+                }
+              } else {
+                return response(res, 'failed get email4 reject 1', { temp }, 404, false)
+              }
+            } else {
+              for (let i = 0; i < 1; i++) {
+                const findDraftUser = await user.findOne({
+                  where: {
+                    id: findTrans.id_applicant
+                  },
+                  include: [
+                    {
+                      model: role,
+                      as: 'role'
+                    }
+                  ]
+                })
+                if (findDraftUser) {
+                  temp.push(findDraftUser)
+                }
+              }
+              if (temp.length > 0) {
+                let noLevel = null
+                // const tempStat = findTrans.status_transaksi
+                // const cekData = findAllTrans.find(({stat_skb}) => stat_skb === 'ya') === undefined ? 'ya' : 'no' // eslint-disable-line
+                // const tipeStat = tempStat === 2 ? 2 : 5
+                // const tipeStat = cekData === 'ya' ? 2 : 4
+                // const tipeStat = jenis === 'pengadaan' && findTrans.kategori === 'return' ? 2 : jenis === 'pengadaan' ? 8 : jenis === 'mutasi' && findTrans.isbudget === 'ya' ? 8 : 2
+                const tipeStat = jenis === 'pengadaan' ? 8 : jenis === 'mutasi' && findAllTrans.find(item => item.isbudget === 'ya') !== undefined ? 8 : jenis === 'disposal' ? 32 : 2
+                for (let i = 0; i < 1; i++) {
+                  const findLevel = await role.findOne({
+                    where: {
+                      nomor: tipeStat
+                    }
+                  })
+                  if (findLevel) {
+                    noLevel = findLevel
+                  }
+                }
+                if (noLevel.type === 'area') {
+                  const findDataUser = await user.findAll({
+                    where: {
+                      user_level: noLevel.nomor
+                    },
+                    include: [
+                      {
+                        model: role,
+                        as: 'role'
+                      }
+                    ]
+                  })
+                  const findRoleUser = await role_user.findAll({
+                    where: {
+                      id_role: noLevel.nomor
+                    },
+                    include: [
+                      {
+                        model: user,
+                        as: 'detail_user'
+                      },
+                      {
+                        model: role,
+                        as: 'detail_role'
+                      }
+                    ]
+                  })
+                  const dataRole = []
+                  for (let i = 0; i < findRoleUser.length; i++) {
+                    if (findRoleUser[i].detail_user !== undefined && findRoleUser[i].detail_user !== null && findRoleUser[i].detail_user.dataValues !== undefined && findRoleUser[i].detail_user.dataValues !== null) {
+                      dataRole.push({ ...findRoleUser[i].detail_user.dataValues, role: findRoleUser[i].detail_role })
+                    }
+                  }
+                  const findUser = [
+                    ...findDataUser,
+                    ...dataRole
+                  ]
+                  if (findUser.length > 0) {
+                    let toMail = null
+                    for (let i = 0; i < findUser.length; i++) {
+                      const findName = findUser[i].fullname === null ? '' : findUser[i].fullname
+                      const findEmail = findUser[i].email === null ? '' : findUser[i].email
+                      if (listName.find(e => e !== null && (e.toString().toLowerCase() === findName.toLowerCase() || e.toString().toLowerCase() === findEmail.toLowerCase())) !== undefined) {
+                        toMail = findUser[i]
+                      }
+                    }
+                    if (toMail !== null) {
+                      if (findDraft) {
+                        return response(res, 'success get draft email', { from: name, to: toMail, cc: temp, result: findDraft })
+                      } else {
+                        return response(res, 'failed get email 2', { toMail }, 404, false)
+                      }
+                    } else {
+                      return response(res, 'failed get email 1 king full approve', { toMail, findUser, listName }, 404, false)
+                    }
+                  } else {
+                    return response(res, 'failed get email 0', { findUser }, 404, false)
+                  }
+                } else {
+                  const findUser = await user.findOne({
+                    where: {
+                      user_level: noLevel.nomor
+                    },
+                    include: [
+                      {
+                        model: role,
+                        as: 'role'
+                      }
+                    ]
+                  })
+                  if (findUser) {
+                    return response(res, 'success get draft email', { from: name, to: findUser, cc: temp, result: findDraft })
+                  } else {
+                    return response(res, 'failed get email5', { findUser }, 404, false)
+                  }
+                }
+              } else {
+                return response(res, 'failed get email4 full approve', { temp }, 404, false)
+              }
+            }
+          } else {
+            return response(res, 'failed get email3', { findDraft }, 404, false)
+          }
+        } else if (tipe === 'reject') {
+          const findDraft = await tempmail.findOne({
+            where: {
+              [Op.and]: [
+                { type: tipe },
+                { menu: menu }
+              ],
+              [Op.or]: [
+                { access: { [Op.like]: '%all' } },
+                { access: { [Op.like]: `%${kode}` } }
+              ]
+            }
+          })
+          if (findDraft) {
+            const temp = []
+            const firstArrCc = findDraft.cc.split(',')
+            const arrCc = firstArrCc.filter(item => cekLevel === 5 ? item !== roleHo : cekLevel === 9 && item !== roleAos)
+            if (jenis === 'persetujuan') {
+              for (let x = 0; x < listData.length; x++) {
+                const findDepo = await depo.findOne({
+                  where: {
+                    kode_plant: listData[x]
+                  },
+                  attributes: {
+                    exclude: ['nama_pic_4', 'nama_pic_3']
+                  }
+                })
+                const listName = Object.values(findDepo.dataValues)
+                for (let i = 0; i < arrCc.length; i++) {
+                  const findLevel = await role.findOne({
+                    where: {
+                      name: arrCc[i]
+                    }
+                  })
+                  if (findLevel && findLevel.type === 'area') {
+                    const findDataUser = await user.findAll({
+                      where: {
+                        user_level: findLevel.nomor
+                      },
+                      include: [
+                        {
+                          model: role,
+                          as: 'role'
+                        }
+                      ]
+                    })
+                    const findRoleUser = await role_user.findAll({
+                      where: {
+                        id_role: findLevel.nomor
+                      },
+                      include: [
+                        {
+                          model: user,
+                          as: 'detail_user'
+                        },
+                        {
+                          model: role,
+                          as: 'detail_role'
+                        }
+                      ]
+                    })
+                    const dataRole = []
+                    for (let i = 0; i < findRoleUser.length; i++) {
+                      if (findRoleUser[i].detail_user !== undefined && findRoleUser[i].detail_user !== null && findRoleUser[i].detail_user.dataValues !== undefined && findRoleUser[i].detail_user.dataValues !== null) {
+                        dataRole.push({ ...findRoleUser[i].detail_user.dataValues, role: findRoleUser[i].detail_role })
+                      }
+                    }
+                    const findDraftUser = [
+                      ...findDataUser,
+                      ...dataRole
+                    ]
+                    if (findDraftUser) {
+                      for (let i = 0; i < findDraftUser.length; i++) {
+                        const findName = findDraftUser[i].fullname === null ? '' : findDraftUser[i].fullname
+                        const findEmail = findDraftUser[i].email === null ? '' : findDraftUser[i].email
+                        if (cekLevel === 9) {
+                          const cekBm = findDepo.nama_bm.toString().toLowerCase() === findName.toLowerCase() || findDepo.nama_bm.toString().toLowerCase() === findEmail.toLowerCase()
+                          const cekOm = findDepo.nama_om.toString().toLowerCase() === findName.toLowerCase() || findDepo.nama_om.toString().toLowerCase() === findEmail.toLowerCase()
+                          const cekAos = findDepo.nama_aos.toString().toLowerCase() === findName.toLowerCase() || findDepo.nama_aos.toString().toLowerCase() === findEmail.toLowerCase()
+                          if (cekBm || cekOm || cekAos) {
+                            const cekTemp = temp.find(item => (item.fullname.toString().toLowerCase() === findName.toLowerCase() || item.email.toString().toLowerCase() === findEmail.toLowerCase()))
+                            if (cekTemp === undefined) {
+                              temp.push(findDraftUser[i])
+                            }
+                          }
+                        } else {
+                          if (listName.find(e => e !== null && (e.toString().toLowerCase() === findName.toLowerCase() || e.toString().toLowerCase() === findEmail.toLowerCase())) !== undefined) {
+                            const cekTemp = temp.find(item => (item.fullname.toString().toLowerCase() === findName.toLowerCase() || item.email.toString().toLowerCase() === findEmail.toLowerCase()))
+                            if (cekTemp === undefined) {
+                              temp.push(findDraftUser[i])
+                            }
+                          }
+                        }
+                      }
+                    }
+                  } else if (findLevel && findLevel.type !== 'area') {
+                    const findDraftUser = await user.findOne({
+                      where: {
+                        user_level: findLevel.nomor
+                      },
+                      include: [
+                        {
+                          model: role,
+                          as: 'role'
+                        }
+                      ]
+                    })
+                    if (findDraftUser) {
+                      const findName = findDraftUser.fullname === null ? '' : findDraftUser.fullname
+                      const findEmail = findDraftUser.email === null ? '' : findDraftUser.email
+                      const cekTemp = temp.find(item => (item.fullname.toString().toLowerCase() === findName.toLowerCase() || item.email.toString().toLowerCase() === findEmail.toLowerCase()))
+                      if (cekTemp === undefined) {
+                        temp.push(findDraftUser)
+                      }
+                    }
+                  }
+                }
+              }
+              if (temp.length > 0) {
+                let noLevel = null
+                const tipeStat = cekLevel
+                for (let i = 0; i < 1; i++) {
+                  const findLevel = await role.findOne({
+                    where: {
+                      nomor: tipeStat
+                    }
+                  })
+                  if (findLevel) {
+                    noLevel = findLevel
+                  }
+                }
+                if (noLevel.type === 'area') {
+                  const findDataUser = await user.findAll({
+                    where: {
+                      user_level: noLevel.nomor
+                    },
+                    include: [
+                      {
+                        model: role,
+                        as: 'role'
+                      }
+                    ]
+                  })
+                  const findRoleUser = await role_user.findAll({
+                    where: {
+                      id_role: noLevel.nomor
+                    },
+                    include: [
+                      {
+                        model: user,
+                        as: 'detail_user'
+                      },
+                      {
+                        model: role,
+                        as: 'detail_role'
+                      }
+                    ]
+                  })
+                  const dataRole = []
+                  for (let i = 0; i < findRoleUser.length; i++) {
+                    if (findRoleUser[i].detail_user !== undefined && findRoleUser[i].detail_user !== null && findRoleUser[i].detail_user.dataValues !== undefined && findRoleUser[i].detail_user.dataValues !== null) {
+                      dataRole.push({ ...findRoleUser[i].detail_user.dataValues, role: findRoleUser[i].detail_role })
+                    }
+                  }
+                  const findUser = [
+                    ...findDataUser,
+                    ...dataRole
+                  ]
+                  if (findUser.length > 0) {
+                    const toMail = []
+                    for (let x = 0; x < listData.length; x++) {
+                      const findDepo = await depo.findOne({
+                        where: {
+                          kode_plant: listData[x]
+                        },
+                        attributes: {
+                          exclude: ['nama_pic_4', 'nama_pic_3']
+                        }
+                      })
+                      const listName = Object.values(findDepo.dataValues)
+                      for (let i = 0; i < findUser.length; i++) {
+                        const findName = findUser[i].fullname === null ? '' : findUser[i].fullname
+                        const findEmail = findUser[i].email === null ? '' : findUser[i].email
+                        const findKode = findUser[i].kode_plant === null ? '' : findUser[i].kode_plant
+                        if (noLevel.nomor === 5) {
+                          if (findDepo.kode_plant === findKode && (findDepo.nama_aos.toString().toLowerCase() === findName.toLowerCase() || findDepo.nama_aos.toString().toLowerCase() === findEmail.toLowerCase())) {
+                            toMail.push(findUser[i])
+                          }
+                        } else {
+                          if (listName.find(e => e !== null && (e.toString().toLowerCase() === findName.toLowerCase() || e.toString().toLowerCase() === findEmail.toLowerCase())) !== undefined) {
+                            toMail.push(findUser[i])
+                          }
+                        }
+                      }
+                    }
+                    if (toMail !== null) {
+                      if (findDraft) {
+                        const dataRes = {
+                          ...findDraft.dataValues,
+                          message: 'Transaksi berikut telah dibatalkan'
+                        }
+                        return response(res, 'success get draft email', { from: name, to: toMail, cc: temp, result: typeReject === 'pembatalan' ? dataRes : findDraft })
+                      } else {
+                        return response(res, 'failed get email 2', { toMail }, 404, false)
+                      }
+                    } else {
+                      return response(res, 'failed get email 12 king', { toMail, findUser, listName }, 404, false)
+                    }
+                  } else {
+                    return response(res, 'failed get email 0', { findUser }, 404, false)
+                  }
+                } else {
+                  const findUser = await user.findOne({
+                    where: {
+                      user_level: noLevel.nomor
+                    },
+                    include: [
+                      {
+                        model: role,
+                        as: 'role'
+                      }
+                    ]
+                  })
+                  if (findUser) {
+                    return response(res, 'success get draft email', { from: name, to: findUser, cc: temp, result: findDraft })
+                  } else {
+                    return response(res, 'failed get email5', { findUser }, 404, false)
+                  }
+                }
+              } else {
+                return response(res, 'failed get email4 reject 2', { temp }, 404, false)
+              }
+            } else {
+              const temp = []
+              for (let i = 0; i < 1; i++) {
+                const findDraftUser = await user.findOne({
+                  where: {
+                    id: findTrans.id_applicant
+                  },
+                  include: [
+                    {
+                      model: role,
+                      as: 'role'
+                    }
+                  ]
+                })
+                if (findDraftUser) {
+                  temp.push(findDraftUser)
+                }
+              }
+              if (temp.length > 0) {
+                let noLevel = null
+                const tipeStat = jenis === 'user' ? 50 : cekLevel
+                for (let i = 0; i < 1; i++) {
+                  const findLevel = await role.findOne({
+                    where: {
+                      nomor: tipeStat
+                    }
+                  })
+                  if (findLevel) {
+                    noLevel = findLevel
+                  }
+                }
+                if (noLevel.type === 'area') {
+                  const findDataUser = await user.findAll({
+                    where: {
+                      user_level: noLevel.nomor
+                    },
+                    include: [
+                      {
+                        model: role,
+                        as: 'role'
+                      }
+                    ]
+                  })
+                  const findRoleUser = await role_user.findAll({
+                    where: {
+                      id_role: noLevel.nomor
+                    },
+                    include: [
+                      {
+                        model: user,
+                        as: 'detail_user'
+                      },
+                      {
+                        model: role,
+                        as: 'detail_role'
+                      }
+                    ]
+                  })
+                  const dataRole = []
+                  for (let i = 0; i < findRoleUser.length; i++) {
+                    if (findRoleUser[i].detail_user !== undefined && findRoleUser[i].detail_user !== null && findRoleUser[i].detail_user.dataValues !== undefined && findRoleUser[i].detail_user.dataValues !== null) {
+                      dataRole.push({ ...findRoleUser[i].detail_user.dataValues, role: findRoleUser[i].detail_role })
+                    }
+                  }
+                  const findUser = [
+                    ...findDataUser,
+                    ...dataRole
+                  ]
+                  if (findUser.length > 0) {
+                    let toMail = null
+                    for (let i = 0; i < findUser.length; i++) {
+                      const findName = findUser[i].fullname === null ? '' : findUser[i].fullname
+                      const findEmail = findUser[i].email === null ? '' : findUser[i].email
+                      const findKode = findUser[i].kode_plant === null ? '' : findUser[i].kode_plant
+                      if (noLevel.nomor === 5) {
+                        if (findDepo.kode_plant === findKode && (findDepo.nama_aos.toString().toLowerCase() === findName.toLowerCase() || findDepo.nama_aos.toString().toLowerCase() === findEmail.toLowerCase())) {
+                          toMail = findUser[i]
+                        }
+                      } else {
+                        if (listName.find(e => e && (e.toString().toLowerCase() === findName.toLowerCase() || e.toString().toLowerCase() === findEmail.toLowerCase())) !== undefined) {
+                          toMail = findUser[i]
+                        }
+                      }
+                    }
+                    if (toMail !== null) {
+                      if (findDraft) {
+                        const dataRes = {
+                          ...findDraft.dataValues,
+                          message: 'Transaksi berikut telah dibatalkan'
+                        }
+                        return response(res, 'success get draft email', { from: name, to: toMail, cc: temp, result: typeReject === 'pembatalan' ? dataRes : findDraft })
+                      } else {
+                        return response(res, 'failed get email 2', { toMail }, 404, false)
+                      }
+                    } else {
+                      return response(res, 'failed get email 12 king', { toMail, findUser, listName }, 404, false)
+                    }
+                  } else {
+                    return response(res, 'failed get email 0', { findUser }, 404, false)
+                  }
+                } else {
+                  const findUser = await user.findOne({
+                    where: {
+                      [Op.and]: [
+                        jenis === 'user' ? { id: findTrans.id } : { user_level: noLevel.nomor }
+                      ]
+                    },
+                    include: [
+                      {
+                        model: role,
+                        as: 'role'
+                      }
+                    ]
+                  })
+                  if (findUser) {
+                    return response(res, 'success get draft email', { from: name, to: findUser, cc: temp, result: findDraft })
+                  } else {
+                    return response(res, 'failed get email5', { findUser }, 404, false)
+                  }
+                }
+              } else {
+                return response(res, 'failed get email4 reject 3', { temp }, 404, false)
+              }
+            }
+          } else {
+            return response(res, 'failed get email3', { findDraft }, 404, false)
+          }
+        } else if (tipe === 'revisi') {
+          const findDraft = await tempmail.findOne({
+            where: {
+              [Op.and]: [
+                { type: 'submit' },
+                { menu: menu }
+              ],
+              [Op.or]: [
+                { access: { [Op.like]: '%all' } },
+                { access: { [Op.like]: `%${kode}` } }
+              ]
+            }
+          })
+          if (findDraft) {
+            const temp = []
+            for (let i = 0; i < 1; i++) {
+              const findDraftUser = await user.findOne({
+                where: {
+                  id: findTrans.id_applicant
+                },
+                include: [
+                  {
+                    model: role,
+                    as: 'role'
+                  }
+                ]
+              })
+              if (findDraftUser) {
+                temp.push(findDraftUser)
+              }
+            }
+            if (temp.length > 0) {
+              let noLevel = null
+              const tipeStat = parseInt(findTrans.user_reject)
+              for (let i = 0; i < 1; i++) {
+                const findLevel = await role.findOne({
+                  where: {
+                    nomor: tipeStat
+                  }
+                })
+                if (findLevel) {
+                  noLevel = findLevel
+                }
+              }
+              if (noLevel.type === 'area') {
+                const findDataUser = await user.findAll({
+                  where: {
+                    user_level: noLevel.nomor
+                  },
+                  include: [
+                    {
+                      model: role,
+                      as: 'role'
+                    }
+                  ]
+                })
+                const findRoleUser = await role_user.findAll({
+                  where: {
+                    id_role: noLevel.nomor
+                  },
+                  include: [
+                    {
+                      model: user,
+                      as: 'detail_user'
+                    },
+                    {
+                      model: role,
+                      as: 'detail_role'
+                    }
+                  ]
+                })
+                const dataRole = []
+                for (let i = 0; i < findRoleUser.length; i++) {
+                  if (findRoleUser[i].detail_user !== undefined && findRoleUser[i].detail_user !== null && findRoleUser[i].detail_user.dataValues !== undefined && findRoleUser[i].detail_user.dataValues !== null) {
+                    dataRole.push({ ...findRoleUser[i].detail_user.dataValues, role: findRoleUser[i].detail_role })
+                  }
+                }
+                const findUser = [
+                  ...findDataUser,
+                  ...dataRole
+                ]
+                if (findUser.length > 0) {
+                  let toMail = null
+                  for (let i = 0; i < findUser.length; i++) {
+                    const findName = findUser[i].fullname === null ? '' : findUser[i].fullname
+                    const findEmail = findUser[i].email === null ? '' : findUser[i].email
+                    if (listName.find(e => e !== null && (e.toString().toLowerCase() === findName.toLowerCase() || e.toString().toLowerCase() === findEmail.toLowerCase())) !== undefined) {
+                      toMail = findUser[i]
+                    }
+                  }
+                  if (toMail !== null) {
+                    if (findDraft) {
+                      return response(res, 'success get draft email', { from: name, to: toMail, cc: temp, result: findDraft })
+                    } else {
+                      return response(res, 'failed get email 2', { toMail }, 404, false)
+                    }
+                  } else {
+                    return response(res, 'failed get email 13 king', { toMail, findUser, listName }, 404, false)
+                  }
+                } else {
+                  return response(res, 'failed get email 0', { findUser }, 404, false)
+                }
+              } else {
+                const findUser = await user.findOne({
+                  where: {
+                    user_level: noLevel.nomor
+                  },
+                  include: [
+                    {
+                      model: role,
+                      as: 'role'
+                    }
+                  ]
+                })
+                if (findUser) {
+                  return response(res, 'success get draft email', { from: name, to: findUser, cc: temp, result: findDraft })
+                } else {
+                  return response(res, 'failed get email5', { findUser }, 404, false)
+                }
+              }
+            } else {
+              return response(res, 'failed get email4 revisi', { temp }, 404, false)
+            }
+          } else {
+            return response(res, 'failed get email3', { findDraft }, 404, false)
+          }
+        } else if (tipe === 'reminder') {
+          const findApp = await ttd.findAll({
+            where: {
+              no_doc: no
+            }
+          })
+          if (findApp.length > 0) {
+            const findDraft = await tempmail.findOne({
+              where: {
+                [Op.and]: [
+                  { type: 'submit' },
+                  { menu: menu }
+                ],
+                [Op.or]: [
+                  { access: { [Op.like]: '%all' } },
+                  { access: { [Op.like]: `%${kode}` } }
+                ]
+              }
+            })
+            if (findDraft) {
+              const temp = []
+              const firstArrCc = findDraft.cc.split(',')
+              const arrCc = firstArrCc.filter(item => cekLevel === 5 ? item !== roleHo : cekLevel === 9 && item !== roleAos)
+              for (let i = 0; i < arrCc.length; i++) {
+                const findLevel = await role.findOne({
+                  where: {
+                    name: arrCc[i]
+                  }
+                })
+                if (findLevel && findLevel.type === 'area') {
+                  const findDataUser = await user.findAll({
+                    where: {
+                      user_level: findLevel.nomor
+                    },
+                    include: [
+                      {
+                        model: role,
+                        as: 'role'
+                      }
+                    ]
+                  })
+                  const findRoleUser = await role_user.findAll({
+                    where: {
+                      id_role: findLevel.nomor
+                    },
+                    include: [
+                      {
+                        model: user,
+                        as: 'detail_user'
+                      },
+                      {
+                        model: role,
+                        as: 'detail_role'
+                      }
+                    ]
+                  })
+                  const dataRole = []
+                  for (let i = 0; i < findRoleUser.length; i++) {
+                    if (findRoleUser[i].detail_user !== undefined && findRoleUser[i].detail_user !== null && findRoleUser[i].detail_user.dataValues !== undefined && findRoleUser[i].detail_user.dataValues !== null) {
+                      dataRole.push({ ...findRoleUser[i].detail_user.dataValues, role: findRoleUser[i].detail_role })
+                    }
+                  }
+                  const findDraftUser = [
+                    ...findDataUser,
+                    ...dataRole
+                  ]
+                  if (findDraftUser) {
+                    for (let i = 0; i < findDraftUser.length; i++) {
+                      const findName = findDraftUser[i].fullname === null ? '' : findDraftUser[i].fullname
+                      const findEmail = findDraftUser[i].email === null ? '' : findDraftUser[i].email
+                      if (cekLevel === 9) {
+                        const cekBm = findDepo.nama_bm.toString().toLowerCase() === findName.toLowerCase() || findDepo.nama_bm.toString().toLowerCase() === findEmail.toLowerCase()
+                        const cekOm = findDepo.nama_om.toString().toLowerCase() === findName.toLowerCase() || findDepo.nama_om.toString().toLowerCase() === findEmail.toLowerCase()
+                        const cekAos = findDepo.nama_aos.toString().toLowerCase() === findName.toLowerCase() || findDepo.nama_aos.toString().toLowerCase() === findEmail.toLowerCase()
+                        if (cekBm || cekOm || cekAos) {
+                          const cekTemp = temp.find(item => (item.fullname.toString().toLowerCase() === findName.toLowerCase() || item.email.toString().toLowerCase() === findEmail.toLowerCase()))
+                          if (cekTemp === undefined) {
+                            temp.push(findDraftUser[i])
+                          }
+                        }
+                      } else {
+                        if (listName.find(e => e !== null && (e.toString().toLowerCase() === findName.toLowerCase() || e.toString().toLowerCase() === findEmail.toLowerCase())) !== undefined) {
+                          const cekTemp = temp.find(item => (item.fullname.toString().toLowerCase() === findName.toLowerCase() || item.email.toString().toLowerCase() === findEmail.toLowerCase()))
+                          if (cekTemp === undefined) {
+                            temp.push(findDraftUser[i])
+                          }
+                        }
+                      }
+                    }
+                  }
+                } else if (findLevel && findLevel.type !== 'area') {
+                  const findDraftUser = await user.findOne({
+                    where: {
+                      user_level: findLevel.nomor
+                    },
+                    include: [
+                      {
+                        model: role,
+                        as: 'role'
+                      }
+                    ]
+                  })
+                  if (findDraftUser) {
+                    temp.push(findDraftUser)
+                  }
+                }
+              }
+              if (temp.length > 0) {
+                let noLevel = null
+                let arr = null
+                for (let i = 0; i < findApp.length; i++) {
+                  if (findRole.name === findApp[i].jabatan) {
+                    arr = i
+                    const findLevel = await role.findOne({
+                      where: {
+                        name: findApp[arr].jabatan
+                      }
+                    })
+                    if (findLevel) {
+                      noLevel = findLevel
+                    }
+                  }
+                }
+                if (noLevel.type === 'area') {
+                  const findDataUser = await user.findAll({
+                    where: {
+                      user_level: noLevel.nomor
+                    },
+                    include: [
+                      {
+                        model: role,
+                        as: 'role'
+                      }
+                    ]
+                  })
+                  const findRoleUser = await role_user.findAll({
+                    where: {
+                      id_role: noLevel.nomor
+                    },
+                    include: [
+                      {
+                        model: user,
+                        as: 'detail_user'
+                      },
+                      {
+                        model: role,
+                        as: 'detail_role'
+                      }
+                    ]
+                  })
+                  const dataRole = []
+                  for (let i = 0; i < findRoleUser.length; i++) {
+                    if (findRoleUser[i].detail_user !== undefined && findRoleUser[i].detail_user !== null && findRoleUser[i].detail_user.dataValues !== undefined && findRoleUser[i].detail_user.dataValues !== null) {
+                      dataRole.push({ ...findRoleUser[i].detail_user.dataValues, role: findRoleUser[i].detail_role })
+                    }
+                  }
+                  const findUser = [
+                    ...findDataUser,
+                    ...dataRole
+                  ]
+                  const cekName = []
+                  if (findUser.length > 0) {
+                    let toMail = null
+                    for (let i = 0; i < findUser.length; i++) {
+                      const findName = findUser[i].fullname === null ? '' : findUser[i].fullname
+                      const findEmail = findUser[i].email === null ? '' : findUser[i].email
+                      cekName.push(findName)
+                      if (listName.find(e => e !== null && (e.toString().toLowerCase() === findName.toLowerCase() || e.toString().toLowerCase() === findEmail.toLowerCase())) !== undefined) {
+                        toMail = findUser[i]
+                      }
+                    }
+                    if (toMail !== null) {
+                      if (findDraft) {
+                        return response(res, 'success get draft email area', { from: name, to: toMail, cc: temp, result: findDraft, findDepo })
+                      } else {
+                        return response(res, 'failed get emai7l', { toMail, findUser, listName, cekName }, 404, false)
+                      }
+                    } else {
+                      return response(res, 'failed get emai6llll', { toMail, findUser, listName, cekName }, 404, false)
+                    }
+                  } else {
+                    return response(res, 'failed get emai5l', { findUser }, 404, false)
+                  }
+                } else {
+                  const findUser = await user.findOne({
+                    where: {
+                      user_level: noLevel.nomor
+                    },
+                    include: [
+                      {
+                        model: role,
+                        as: 'role'
+                      }
+                    ]
+                  })
+                  if (findUser) {
+                    return response(res, 'success get draft email nasional', { from: name, to: findUser, cc: temp, result: findDraft, findDepo })
+                  } else {
+                    return response(res, 'failed get emai4l 2', { findUser }, 404, false)
+                  }
+                }
+              } else {
+                return response(res, 'failed get emai1l', { temp }, 404, false)
+              }
+            } else {
+              return response(res, 'failed get emai2l', { findDraft }, 404, false)
+            }
+          } else {
+            return response(res, 'failed get emai3l', { findApp }, 404, false)
+          }
+        }
+      } else {
+        return response(res, 'failed get email 1', { findRole, findTrans, noTrans }, 404, false)
       }
     } catch (error) {
       const stackLines = error.stack ? error.stack.split('\n') : ['', '']
