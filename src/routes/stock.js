@@ -29,5 +29,6 @@ route.patch('/subaset', stock.submitAsset)
 route.patch('/export', stock.exportStock)
 route.patch('/insert/img', stock.updateImageStock)
 route.post('/draft-upload', stock.uploadDraftStock)
+route.post('/update-period', stock.updatePeriode)
 
 module.exports = route

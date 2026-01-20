@@ -3035,6 +3035,7 @@ module.exports = {
           }
         })
         const cek = []
+        const cekChangeCost = []
         for (let i = 0; i < findMutasi.length; i++) {
           const data = {
             status_form: 4,
@@ -3071,6 +3072,7 @@ module.exports = {
                   }
                 }
               )
+              cekChangeCost.push(changeCost)
               if ((parseInt(APP_CLIENT) === 110) || (changeCost && changeCost.data !== undefined && changeCost.data.succes === 'S')) {
                 const findData = await mutasi.findByPk(findMutasi[i].id)
                 if (findData) {
@@ -3090,7 +3092,7 @@ module.exports = {
         if (cek.length > 0) {
           return response(res, 'success submit budget')
         } else {
-          return response(res, 'failed submit budget 1', {}, 404, false)
+          return response(res, 'failed submit budget 1', { cekChangeCost }, 404, false)
         }
       } else {
         return response(res, 'failed submit budget 2', {}, 404, false)

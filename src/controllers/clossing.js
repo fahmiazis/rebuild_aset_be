@@ -19,12 +19,14 @@ module.exports = {
       if (error) {
         return response(res, 'Error', { error: error.message }, 401, false)
       } else {
+        const startDate = moment(results.periode, 'YYYY-M-DD').startOf('month').toDate()
+        const endDate = moment(results.periode, 'YYYY-M-DD').endOf('month').toDate()
         const result = await clossing.findOne({
           where: {
             [Op.and]: [
               { jenis: results.jenis },
               { type_clossing: results.type_clossing },
-              results.type_clossing === 'all' ? { [Op.not]: { id: null } } : { periode: { [Op.like]: `%${moment(results.periode).format('YYYY-MM')}%` } }
+              results.type_clossing === 'all' ? { [Op.not]: { id: null } } : { periode: { [Op.between]: [startDate, endDate] } }
             ]
           }
         })
@@ -57,12 +59,14 @@ module.exports = {
       if (error) {
         return response(res, 'Error', { error: error.message }, 401, false)
       } else {
+        const startDate = moment(results.periode, 'YYYY-M-DD').startOf('month').toDate()
+        const endDate = moment(results.periode, 'YYYY-M-DD').endOf('month').toDate()
         const result = await clossing.findOne({
           where: {
             [Op.and]: [
               { jenis: results.jenis },
               { type_clossing: results.type_clossing },
-              results.type_clossing === 'all' ? { [Op.not]: { id: null } } : { periode: { [Op.like]: `%${moment(results.periode).format('YYYY-MM')}%` } },
+              results.type_clossing === 'all' ? { [Op.not]: { id: null } } : { periode: { [Op.between]: [startDate, endDate] } },
               { [Op.not]: { id: id } }
             ]
           }

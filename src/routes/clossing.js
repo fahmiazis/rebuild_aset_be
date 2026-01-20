@@ -6,6 +6,6 @@ route.patch('/update/:id', clossing.updateClossing)
 route.get('/detail/:id', clossing.getDetailClossing)
 route.get('/get', clossing.getClossing)
 route.get('/all', clossing.getAllClossing)
-route.delete('/delete', clossing.deleteClossing)
+route.delete('/delete/:id', clossing.deleteClossing)
 
 module.exports = route
