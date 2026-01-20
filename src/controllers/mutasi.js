@@ -3029,11 +3029,11 @@ module.exports = {
         }
       })
       if (findMutasi.length > 0) {
-        const findDepo = await depo.findOne({
-          where: {
-            kode_plant: findMutasi[0].kode_plant_rec
-          }
-        })
+        // const findDepo = await depo.findOne({
+        //   where: {
+        //     kode_plant: findMutasi[0].kode_plant_rec
+        //   }
+        // })
         const cek = []
         const cekChangeCost = []
         for (let i = 0; i < findMutasi.length; i++) {
@@ -3056,13 +3056,18 @@ module.exports = {
                 no_asset: findMutasi[i].no_asset
               }
             })
-            if (findAsset && findDepo) {
+            const findProfit = await depo.findOne({
+              where: {
+                cost_center: findMutasi[i].cost_centerawal
+              }
+            })
+            if (findAsset && findProfit) {
               const changeCost = await axios.post(`${APP_SAP}/sap/bc/zapclaim?sap-client=${APP_CLIENT}&q=mutation`,
                 {
                   internal_order: findAsset.no_io,
                   co_area: 'PP00',
-                  cost_center: findDepo.cost_center,
-                  profit_center: findDepo.profit_center
+                  cost_center: findProfit.cost_center,
+                  profit_center: findProfit.profit_center
                 },
                 {
                   timeout: 1000 * 60 * 5,
