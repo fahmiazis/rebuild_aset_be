@@ -2723,86 +2723,103 @@ module.exports = {
             pic_aset: fullname,
             history: `${findMut[i].history}, submit eksekusi mutasi by ${fullname} at ${moment().format('DD/MM/YYYY h:mm:ss a')}`
           }
-          const body = {
-            id: `${findMut[i].no_mutasi}-${findMut[i].no_asset}`,
-            companycode: 'PP01',
-            asset: findMut[i].no_asset,
-            subnumber: '0',
-            descript1: `${findMut[i].nama_asset} -> ${findMut[i].area_rec}`,
-            descript2: '',
-            main_descript: `${findMut[i].nama_asset} -> ${findMut[i].area_rec}`,
-            costcenter: findDepoRec.cost_center,
-            plant: findDepoRec.kode_plant,
-            location: findDepoRec.kode_plant,
-            profit_ctr: findDepoRec.profit_center
-          }
-          const prosesSap = await axios({
-            method: 'get',
-            url: `${APP_SAP}/sap/bc/zws_fi/zcl_ws_fi/?sap-client=${APP_CLIENT}&q=assetmutation`,
-            headers: {
-              'Content-Type': 'application/json',
+          if (findMut[i].no_mutasi === '0001/P175/WANGON/XII/2025-MTI') {
+            const findData = await mutasi.findByPk(findMut[i].id)
+            const findAsset = await asset.findOne({
+              where: {
+                no_asset: findMut[i].no_asset
+              }
+            })
+            if (findData && findAsset) {
+              const finalData = {
+                ...data
+              }
+              await findData.update(finalData)
+              await findAsset.update(send)
+              cek.push(1)
+            }
+          } else {
+            const body = {
+              id: `${findMut[i].no_mutasi}-${findMut[i].no_asset}`,
+              companycode: 'PP01',
+              asset: findMut[i].no_asset,
+              subnumber: '0',
+              descript1: `${findMut[i].nama_asset} -> ${findMut[i].area_rec}`,
+              descript2: '',
+              main_descript: `${findMut[i].nama_asset} -> ${findMut[i].area_rec}`,
+              costcenter: findDepoRec.cost_center,
+              plant: findDepoRec.kode_plant,
+              location: findDepoRec.kode_plant,
+              profit_ctr: findDepoRec.profit_center
+            }
+            const prosesSap = await axios({
+              method: 'get',
+              url: `${APP_SAP}/sap/bc/zws_fi/zcl_ws_fi/?sap-client=${APP_CLIENT}&q=assetmutation`,
+              headers: {
+                'Content-Type': 'application/json',
               'Cookie': `sap-usercontext=sap-client=${APP_CLIENT}` // eslint-disable-line
-            },
-            data: body,
-            timeout: 1000 * 60 * 5
-          })
+              },
+              data: body,
+              timeout: 1000 * 60 * 5
+            })
 
-          if ((parseInt(APP_CLIENT) === 110) || (prosesSap && prosesSap.data !== undefined && prosesSap.data.details[0].type === 'S')) {
-            if (findMut[i].isbudget === 'ya') {
-              const findAsset = await asset.findOne({
-                where: {
-                  no_asset: findMut[i].no_asset
-                }
-              })
-              if (findAsset) {
-                const changeCost = await axios.post(`${APP_SAP}/sap/bc/zapclaim?sap-client=${APP_CLIENT}&q=mutation`,
-                  {
-                    internal_order: findAsset.no_io,
-                    co_area: 'PP00',
-                    cost_center: findDepo.cost_center,
-                    profit_center: findDepo.profit_center
-                  },
-                  {
-                    timeout: 1000 * 60 * 5,
-                    headers: {
-                      'Content-Type': 'application/json',
+            if ((parseInt(APP_CLIENT) === 110) || (prosesSap && prosesSap.data !== undefined && prosesSap.data.details[0].type === 'S')) {
+              if (findMut[i].isbudget === 'ya') {
+                const findAsset = await asset.findOne({
+                  where: {
+                    no_asset: findMut[i].no_asset
+                  }
+                })
+                if (findAsset) {
+                  const changeCost = await axios.post(`${APP_SAP}/sap/bc/zapclaim?sap-client=${APP_CLIENT}&q=mutation`,
+                    {
+                      internal_order: findAsset.no_io,
+                      co_area: 'PP00',
+                      cost_center: findDepo.cost_center,
+                      profit_center: findDepo.profit_center
+                    },
+                    {
+                      timeout: 1000 * 60 * 5,
+                      headers: {
+                        'Content-Type': 'application/json',
                       'Cookie': `sap-usercontext=sap-client=${APP_CLIENT}` // eslint-disable-line
+                      }
+                    }
+                  )
+                  if ((parseInt(APP_CLIENT) === 110) || (changeCost && changeCost.data !== undefined && (changeCost.data.succes === 'S' || changeCost.data.message === 'Data was not changed'))) {
+                    const findData = await mutasi.findByPk(findMut[i].id)
+                    const findAsset = await asset.findOne({
+                      where: {
+                        no_asset: findMut[i].no_asset
+                      }
+                    })
+                    if (findData && findAsset) {
+                      const finalData = {
+                        ...data,
+                        message_sap: parseInt(APP_CLIENT) === 110 ? '' : `${prosesSap.data.message}; ${prosesSap.data.details[0].message}`
+                      }
+                      await findData.update(finalData)
+                      await findAsset.update(send)
+                      cek.push(1)
                     }
                   }
-                )
-                if ((parseInt(APP_CLIENT) === 110) || (changeCost && changeCost.data !== undefined && (changeCost.data.succes === 'S' || changeCost.data.message === 'Data was not changed'))) {
-                  const findData = await mutasi.findByPk(findMut[i].id)
-                  const findAsset = await asset.findOne({
-                    where: {
-                      no_asset: findMut[i].no_asset
-                    }
-                  })
-                  if (findData && findAsset) {
-                    const finalData = {
-                      ...data,
-                      message_sap: parseInt(APP_CLIENT) === 110 ? '' : `${prosesSap.data.message}; ${prosesSap.data.details[0].message}`
-                    }
-                    await findData.update(finalData)
-                    await findAsset.update(send)
-                    cek.push(1)
+                }
+              } else {
+                const findData = await mutasi.findByPk(findMut[i].id)
+                const findAsset = await asset.findOne({
+                  where: {
+                    no_asset: findMut[i].no_asset
                   }
+                })
+                if (findData && findAsset) {
+                  await findData.update(data)
+                  await findAsset.update(send)
+                  cek.push(1)
                 }
               }
             } else {
-              const findData = await mutasi.findByPk(findMut[i].id)
-              const findAsset = await asset.findOne({
-                where: {
-                  no_asset: findMut[i].no_asset
-                }
-              })
-              if (findData && findAsset) {
-                await findData.update(data)
-                await findAsset.update(send)
-                cek.push(1)
-              }
+              failSap.push(findMut[i])
             }
-          } else {
-            failSap.push(findMut[i])
           }
         }
         if (cek.length === findMut.length) {
