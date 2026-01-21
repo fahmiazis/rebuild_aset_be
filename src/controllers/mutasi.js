@@ -2706,7 +2706,8 @@ module.exports = {
           }
         })
         const cek = []
-        const failSap = []
+        const failChangeMutasi = []
+        const failChangeIo = []
         for (let i = 0; i < findMut.length; i++) {
           const send = {
             kode_plant: findMut[i].kode_plant_rec,
@@ -2723,7 +2724,7 @@ module.exports = {
             pic_aset: fullname,
             history: `${findMut[i].history}, submit eksekusi mutasi by ${fullname} at ${moment().format('DD/MM/YYYY h:mm:ss a')}`
           }
-          if (findMut[i].no_mutasi === '0001/P175/WANGON/XII/2025-MTI') {
+          if (findMut[i].no_mutasi === '0001/P175/WANGON/XII/2025-MTI' || (findMut.doc_sap !== null && findMut.doc_sap !== '' && findMut.doc_sap !== '')) {
             const findData = await mutasi.findByPk(findMut[i].id)
             const findAsset = await asset.findOne({
               where: {
@@ -2763,7 +2764,7 @@ module.exports = {
               timeout: 1000 * 60 * 5
             })
 
-            if ((parseInt(APP_CLIENT) === 110) || (prosesSap && prosesSap.data !== undefined && prosesSap.data.details[0].type === 'S')) {
+            if ((parseInt(APP_CLIENT) === 110) || (prosesSap && prosesSap.data !== undefined && (prosesSap.data.success || prosesSap.data.details[0].type === 'S'))) {
               if (findMut[i].isbudget === 'ya') {
                 const findAsset = await asset.findOne({
                   where: {
@@ -2802,6 +2803,8 @@ module.exports = {
                       await findAsset.update(send)
                       cek.push(1)
                     }
+                  } else {
+                    failChangeIo.push(changeCost.data)
                   }
                 }
               } else {
@@ -2818,14 +2821,14 @@ module.exports = {
                 }
               }
             } else {
-              failSap.push(findMut[i])
+              failChangeMutasi.push(prosesSap.data)
             }
           }
         }
         if (cek.length === findMut.length) {
           return response(res, 'success submit eksekusi')
         } else {
-          return response(res, 'failed submit eksekusi mutasi', { result: failSap }, 404, false)
+          return response(res, 'failed submit eksekusi mutasi', { result: failChangeMutasi, failChangeIo, failChangeMutasi }, 404, false)
         }
       } else {
         return response(res, 'failed submit eksekusi mutasi', {}, 404, false)
