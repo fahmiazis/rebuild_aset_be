@@ -4615,6 +4615,7 @@ module.exports = {
       })
       if (findData.length > 0) {
         const cek = []
+        const cekFailed = []
         for (let i = 0; i < findData.length; i++) {
           const findDepo = await depo.findOne({
             where: {
@@ -4644,6 +4645,7 @@ module.exports = {
             data: body,
             timeout: 1000 * 60 * 5
           })
+          cekFailed.push(sendSap.data)
           if (sendSap && sendSap.data.details !== undefined) {
             const cekNumb = sendSap.data.details
             if (cekNumb[0].message_v1 !== undefined) {
@@ -4659,7 +4661,7 @@ module.exports = {
         if (cek.length > 0) {
           return response(res, 'success genereate asset number', { result: cek })
         } else {
-          return response(res, 'failed generate asset number by SAP', { result: cek }, 400, false)
+          return response(res, 'failed generate asset number by SAP', { result: cek, cekFailed }, 400, false)
         }
       } else {
         return response(res, 'failed generate asset number by SAP', { result: findData }, 400, false)
