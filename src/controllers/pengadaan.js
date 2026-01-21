@@ -3590,13 +3590,14 @@ module.exports = {
             if (result[i].isAsset === 'true') {
               if (result[0].type_ajuan !== 'single' && result[0].type_ajuan !== 'multiple') {
                 for (let j = 0; j < parseInt(result[i].qty); j++) {
+                  const uniqueNo = result[i].no_pengadaan.replace(/\s+/g, '_')
                   const data = {
                     no_io: result[i].no_io,
                     no_asset: result[i].no_asset,
                     qty: 1,
                     kode_plant: result[i].kode_plant,
                     no_pengadaan: result[i].no_pengadaan,
-                    no_pengadaan_sap: `${result[i].no_pengadaan}-${i + 1}-${j + 1}`,
+                    no_pengadaan_sap: `${uniqueNo}-${i + 1}-${j + 1}`,
                     nama: result[i].nama,
                     price: result[i].price.replace(/[^a-z0-9-]/g, ''),
                     idIo: result[i].id
@@ -3620,13 +3621,14 @@ module.exports = {
                         cost_center: costCtr
                       }
                     })
+                    const uniqueNo = result[i].no_pengadaan.replace(/\s+/g, '_')
                     const data = {
                       no_io: findDetail[x].no_io,
                       no_asset: result[i].no_asset,
                       qty: 1,
                       kode_plant: findDepo.kode_plant,
                       no_pengadaan: result[i].no_pengadaan,
-                      no_pengadaan_sap: `${result[i].no_pengadaan}-${i + 1}-${x + 1}-${j + 1}`,
+                      no_pengadaan_sap: `${uniqueNo}-${i + 1}-${x + 1}-${j + 1}`,
                       nama: result[i].nama,
                       price: result[i].price.replace(/[^a-z0-9-]/g, ''),
                       idIo: result[i].id
