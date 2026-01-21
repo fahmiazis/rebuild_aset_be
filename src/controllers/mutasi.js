@@ -2708,6 +2708,8 @@ module.exports = {
         const cek = []
         const failChangeMutasi = []
         const failChangeIo = []
+        const succChangeMutasi = []
+        const succChangeIo = []
         for (let i = 0; i < findMut.length; i++) {
           const send = {
             kode_plant: findMut[i].kode_plant_rec,
@@ -2765,6 +2767,7 @@ module.exports = {
             })
 
             if ((parseInt(APP_CLIENT) === 110) || (prosesSap && prosesSap.data !== undefined && (prosesSap.data.success || prosesSap.data.details[0].type === 'S'))) {
+              succChangeMutasi.push(prosesSap.data)
               if (findMut[i].isbudget === 'ya') {
                 const findAsset = await asset.findOne({
                   where: {
@@ -2787,7 +2790,8 @@ module.exports = {
                       }
                     }
                   )
-                  if ((parseInt(APP_CLIENT) === 110) || (changeCost && changeCost.data !== undefined && (changeCost.data.succes === 'S' || changeCost.data.message === 'Data was not changed'))) {
+                  if ((parseInt(APP_CLIENT) === 110) || (changeCost && changeCost.data !== undefined && (changeCost.data.succes === 'S' || changeCost.data.message === 'Data was not changed' || changeCost.data))) {
+                    succChangeIo.push(changeCost.data)
                     const findData = await mutasi.findByPk(findMut[i].id)
                     const findAsset = await asset.findOne({
                       where: {
@@ -2826,7 +2830,7 @@ module.exports = {
           }
         }
         if (cek.length === findMut.length) {
-          return response(res, 'success submit eksekusi')
+          return response(res, 'success submit eksekusi', { succChangeIo, succChangeMutasi })
         } else {
           return response(res, 'failed submit eksekusi mutasi', { result: failChangeMutasi, failChangeIo, failChangeMutasi }, 404, false)
         }
