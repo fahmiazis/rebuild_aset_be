@@ -3085,7 +3085,7 @@ module.exports = {
                 cost_center: findProfit.cost_center,
                 profit_center: findProfit.profit_center
               })
-              if ((parseInt(APP_CLIENT) === 110) || (changeCost && changeCost.data !== undefined && changeCost.data.succes === 'S')) {
+              if ((parseInt(APP_CLIENT) === 110) || (changeCost && changeCost.data !== undefined && (changeCost.data.succes === 'S' || changeCost.data.message === 'Data was not changed'))) {
                 const findData = await mutasi.findByPk(findMutasi[i].id)
                 if (findData) {
                   await findData.update(data)
