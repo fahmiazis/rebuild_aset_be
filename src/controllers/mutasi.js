@@ -2770,7 +2770,7 @@ module.exports = {
                     }
                   }
                 )
-                if ((parseInt(APP_CLIENT) === 110) || (changeCost && changeCost.data !== undefined && changeCost.data.succes === 'S')) {
+                if ((parseInt(APP_CLIENT) === 110) || (changeCost && changeCost.data !== undefined && (changeCost.data.succes === 'S' || changeCost.data.message === 'Data was not changed'))) {
                   const findData = await mutasi.findByPk(findMut[i].id)
                   const findAsset = await asset.findOne({
                     where: {
