@@ -1,4 +1,4 @@
-const { email, approve, ttd, depo, pengadaan, document, docUser, role, user, assettemp, reservoir, asset, info_approval, detail_item } = require('../models')
+const { nameApprove, email, approve, ttd, depo, pengadaan, document, docUser, role, user, assettemp, reservoir, asset, info_approval, detail_item } = require('../models')
 const joi = require('joi')
 const response = require('../helpers/response')
 const { Op } = require('sequelize')
@@ -1517,6 +1517,7 @@ module.exports = {
           }
           if (cekDel.length > 0) {
             const cek = []
+            let listApp = ''
             for (let i = 0; i < findData.length; i++) {
               const data = {
                 jabatan: findData[i].jabatan,
@@ -1531,11 +1532,47 @@ module.exports = {
                 way_app: findData[i].way_app,
                 status_view: findData[i].status_view
               }
+              listApp += `${findData[i].jabatan}-${findData[i].sebagai};`
               const createApp = await approve.create(data)
               cek.push(createApp)
             }
             if (cek.length > 0) {
-              return response(res, 'success save approval')
+              const data = {
+                name: `pengadaan io ${findIo.id_applicant}`,
+                tipe: 'user',
+                kode_plant: findIo.id_applicant
+              }
+              const findNameApp = await nameApprove.findOne({
+                where: {
+                  [Op.and]: [
+                    { kode_plant: data.kode_plant },
+                    { name: data.name }
+                  ]
+                }
+              })
+              if (findNameApp) {
+                const send = {
+                  ...data,
+                  history: `${findNameApp.history}, update approval ${listApp}`
+                }
+                const result = await nameApprove.create(send)
+                if (result) {
+                  return response(res, 'success save approval')
+                } else {
+                  return response(res, 'success save approval')
+                }
+              } else {
+                const send = {
+                  ...data,
+                  history: `save approval ${listApp}`
+                }
+                const result = await nameApprove.create(send)
+                if (result) {
+                  return response(res, 'success save approval')
+                } else {
+                  return response(res, 'success save approval')
+                }
+              }
             } else {
               return response(res, 'failed save approval', {}, 404, false)
             }
@@ -1544,6 +1581,7 @@ module.exports = {
           }
         } else {
           const cek = []
+          let listApp = ''
           for (let i = 0; i < findData.length; i++) {
             const data = {
               jabatan: findData[i].jabatan,
@@ -1558,11 +1596,47 @@ module.exports = {
               way_app: findData[i].way_app,
               status_view: findData[i].status_view
             }
+            listApp += `${findData[i].jabatan}-${findData[i].sebagai};`
             const createApp = await approve.create(data)
             cek.push(createApp)
           }
           if (cek.length > 0) {
-            return response(res, 'success save approval')
+            const data = {
+              name: `pengadaan io ${findIo.id_applicant}`,
+              tipe: 'user',
+              kode_plant: findIo.id_applicant
+            }
+            const findNameApp = await nameApprove.findOne({
+              where: {
+                [Op.and]: [
+                  { kode_plant: data.kode_plant },
+                  { name: data.name }
+                ]
+              }
+            })
+            if (findNameApp) {
+              const send = {
+                ...data,
+                history: `${findNameApp.history}, update approval ${listApp}`
+              }
+              const result = await nameApprove.create(send)
+              if (result) {
+                return response(res, 'success save approval')
+              } else {
+                return response(res, 'success save approval')
+              }
+            } else {
+              const send = {
+                ...data,
+                history: `save approval ${listApp}`
+              }
+              const result = await nameApprove.create(send)
+              if (result) {
+                return response(res, 'success save approval')
+              } else {
+                return response(res, 'success save approval')
+              }
+            }
           } else {
             return response(res, 'failed save approval', {}, 404, false)
           }

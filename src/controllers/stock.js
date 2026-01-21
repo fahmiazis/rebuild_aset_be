@@ -431,7 +431,7 @@ module.exports = {
       for (let i = 0; i < findClosing.length; i++) {
         const monthClose = moment(findClosing[i].periode).format('MM-YYYY')
         if (monthSubmit === monthClose) {
-          const date = `${findClosing[i].start}${monthClose}`
+          const date = `${findClosing[i].start}-${monthClose}`
           if (today >= date) {
             finalClosing = findClosing[i].dataValues
           } else {
@@ -446,7 +446,7 @@ module.exports = {
       if (!finalClosing) {
         const monthClose = moment().format('MM-YYYY')
         if (monthSubmit === monthClose) {
-          const date = `${findAllClosing.start}${monthClose}`
+          const date = `${findAllClosing.start}-${monthClose}`
           if (today >= date) {
             finalClosing = {
               ...findAllClosing.dataValues,
@@ -518,9 +518,9 @@ module.exports = {
                   id_doc: validDoc[j].id,
                   tanggalStock: moment(),
                   id_applicant: idUser,
-                  periode_stock: finalClosing.periode,
-                  end_stock: finalClosing.end,
-                  start_stock: finalClosing.start
+                  periode_stock: finalClosing ? findClosing.periode : moment(),
+                  end_stock: finalClosing ? finalClosing.end : 6,
+                  start_stock: finalClosing ? finalClosing.start : 26
                 }
                 const findData = await stock.findByPk(findStock[i].id)
                 if (findData) {
@@ -538,9 +538,9 @@ module.exports = {
                 date_img: moment(),
                 tanggalStock: moment(),
                 id_applicant: idUser,
-                periode_stock: finalClosing.periode,
-                end_stock: finalClosing.end,
-                start_stock: finalClosing.start
+                periode_stock: finalClosing ? findClosing.periode : moment(),
+                end_stock: finalClosing ? finalClosing.end : 6,
+                start_stock: finalClosing ? finalClosing.start : 26
               }
               const findData = await stock.findByPk(findStock[i].id)
               if (findData) {

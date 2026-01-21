@@ -16,7 +16,8 @@ module.exports = (sequelize, DataTypes) => {
   nameApprove.init({
     name: DataTypes.STRING,
     tipe: DataTypes.STRING,
-    kode_plant: DataTypes.STRING
+    kode_plant: DataTypes.STRING,
+    history: DataTypes.TEXT
   }, {
     sequelize,
     modelName: 'nameApprove'
