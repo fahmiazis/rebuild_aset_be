@@ -2801,7 +2801,7 @@ module.exports = {
                     if (findData && findAsset) {
                       const finalData = {
                         ...data,
-                        message_sap: parseInt(APP_CLIENT) === 110 ? '' : `${prosesSap.data.message}; ${prosesSap.data.details[0].message}`
+                        message_sap: parseInt(APP_CLIENT) === 110 ? '' : `${prosesSap.data.message || ''}; ${prosesSap.data.details[0] ? prosesSap.data.details[0].message : ''}`
                       }
                       await findData.update(finalData)
                       await findAsset.update(send)
