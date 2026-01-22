@@ -3590,7 +3590,7 @@ module.exports = {
             if (result[i].isAsset === 'true') {
               if (result[0].type_ajuan !== 'single' && result[0].type_ajuan !== 'multiple') {
                 for (let j = 0; j < parseInt(result[i].qty); j++) {
-                  const uniqueNo = result[i].no_pengadaan.replace(/\s+/g, '_')
+                  const uniqueNo = result[i].no_io.replace(/\s+/g, '_')
                   const data = {
                     no_io: result[i].no_io,
                     no_asset: result[i].no_asset,
@@ -3621,7 +3621,7 @@ module.exports = {
                         cost_center: costCtr
                       }
                     })
-                    const uniqueNo = result[i].no_pengadaan.replace(/\s+/g, '_')
+                    const uniqueNo = result[i].no_io.replace(/\s+/g, '_')
                     const data = {
                       no_io: findDetail[x].no_io,
                       no_asset: result[i].no_asset,
