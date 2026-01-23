@@ -3621,7 +3621,7 @@ module.exports = {
                         cost_center: costCtr
                       }
                     })
-                    const uniqueNo = result[i].no_io.replace(/\s+/g, '_')
+                    const uniqueNo = findDetail[x].no_io.replace(/\s+/g, '_')
                     const data = {
                       no_io: findDetail[x].no_io,
                       no_asset: result[i].no_asset,
