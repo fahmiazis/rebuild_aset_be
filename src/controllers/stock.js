@@ -73,8 +73,8 @@ module.exports = {
       })
       if (findClose.length > 0 && findArea) {
         // const time = moment().format('L').split('/')
-        const start = findClose[0].start
-        const end = findClose[0].end
+        // const start = findClose[0].start
+        // const end = findClose[0].end
         // if (parseInt(time[1]) > end && parseInt(time[1]) < start) {
         //   return response(res, 'Belum saatnya atau waktu telah terlewat untuk stock opname', {}, 404, false)
         // } else {
@@ -194,19 +194,42 @@ module.exports = {
                 ]
               })
               if (findPict.length > 0) {
+                // const cekImage = []
+                // const failImage = []
+                // for (let i = 0; i < findPict.length; i++) {
+                //   const image = findPict[i].pict
+                //   if (image.length > 0) {
+                //     const timeIm = moment(image[image.length - 1].createdAt).format('L').split('/')
+                //     if (parseInt(timeIm[1]) > end && parseInt(timeIm[1]) < start) {
+                //       failImage.push(findPict[i])
+                //     } else {
+                //       cekImage.push(1)
+                //     }
+                //   } else {
+                //     failImage.push(findPict[i])
+                //   }
+                // }
                 const cekImage = []
                 const failImage = []
+
                 for (let i = 0; i < findPict.length; i++) {
-                  const image = findPict[i].pict
-                  if (image.length > 0) {
-                    const timeIm = moment(image[image.length - 1].createdAt).format('L').split('/')
-                    if (parseInt(timeIm[1]) > end && parseInt(timeIm[1]) < start) {
-                      failImage.push(findPict[i])
+                  const item = findPict[i]
+
+                  if (item.pict !== undefined && item.pict !== null && item.pict.length > 0) {
+                    const dataImg = item.pict[item.pict.length - 1]
+                    const date1 = moment(dataImg.createdAt)
+                    const date2 = moment()
+                    const diffTime = Math.abs(date2 - date1)
+                    const day = 1000 * 60 * 60 * 24
+                    const finDiff = Math.round(diffTime / day)
+
+                    if (finDiff > 10) {
+                      failImage.push(item)
                     } else {
-                      cekImage.push(1)
+                      cekImage.push(item)
                     }
                   } else {
-                    failImage.push(findPict[i])
+                    failImage.push(item)
                   }
                 }
                 if (cekImage.length === findPict.length) {
