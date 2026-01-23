@@ -976,6 +976,7 @@ module.exports = {
       const kode = req.user.kode
       const cost = req.user.kode
       const fullname = req.user.fullname
+      const idUser = req.user.id
       let searchValue = ''
       let sortValue = ''
       const level = req.user.level
@@ -1011,7 +1012,18 @@ module.exports = {
           jenis: 'stock'
         }
       })
-      if (findClose.length > 0) {
+      const findUser = await user.findOne({
+        where: {
+          id: idUser
+        },
+        include: [
+          {
+            model: role,
+            as: 'role'
+          }
+        ]
+      })
+      if (findClose.length > 0 && findUser) {
         const time = moment().format('L').split('/')
         let start = ''
         let end = ''
@@ -1081,7 +1093,7 @@ module.exports = {
           } else {
             return response(res, 'failed to get stock', {}, 404, false)
           }
-        } else if (level === 12 || level === 7 || level === 26 || level === 27 || level === 13 || level === 16 || level === 28 || level === 2) {
+        } else if (level === 12 || level === 7 || level === 26 || level === 27 || level === 13 || level === 16 || level === 28 || level === 2 || level === 30) {
           const findDepo = await depo.findAll({
             where: {
               [Op.or]: [
@@ -1089,7 +1101,7 @@ module.exports = {
                 { nama_om: level === 7 || level === 13 || level === 16 ? fullname : 'undefined' },
                 { nama_pic_1: level === 2 ? fullname : 'undefined' },
                 { nama_nom: level === 28 ? fullname : 'undefined' },
-                { manager_ho: level === 27 ? fullname : 'undefined' },
+                { manager_ho: level === 27 || level === 30 ? fullname : 'undefined' },
                 { asman_ho: level === 26 ? fullname : 'undefined' }
               ]
             }
