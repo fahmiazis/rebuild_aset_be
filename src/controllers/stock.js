@@ -424,7 +424,7 @@ module.exports = {
       return response(res, error.message, {}, 500, false)
     }
   },
-  submitStockFinal: async (req, res) => {
+  submitStockFinalOld: async (req, res) => {
     try {
       const { no } = req.body
       const kode = req.user.kode
@@ -614,6 +614,237 @@ module.exports = {
         }
       } else {
         return response(res, 'failed submit stock opname6', {}, 404, false)
+      }
+    } catch (error) {
+      return response(res, error.message, {}, 500, false)
+    }
+  },
+  submitStockFinal: async (req, res) => {
+    try {
+      const { no } = req.body
+      const kode = req.user.kode
+      const name = req.user.fullname
+      const role = req.user.role
+      const idUser = req.user.id
+
+      const findArea = await depo.findOne({
+        where: {
+          kode_plant: kode
+        }
+      })
+
+      const today = moment().format('DD-MM-YYYY')
+      const monthSubmit = moment().format('MM-YYYY')
+
+      const findClosing = await clossing.findAll({
+        where: {
+          type_clossing: 'periode'
+        }
+      })
+
+      const findAllClosing = await clossing.findOne({
+        where: {
+          type_clossing: 'all'
+        }
+      })
+
+      // ========== LOGIC BARU: Tentuin finalClosing (periode aktif sekarang) ==========
+      let finalClosing = null
+
+      for (let i = 0; i < findClosing.length; i++) {
+        const monthClose = moment(findClosing[i].periode).format('MM-YYYY')
+        if (monthSubmit === monthClose) {
+          const date = `${findClosing[i].start}-${monthClose}`
+          if (today >= date) {
+            finalClosing = findClosing[i].dataValues
+          } else {
+            finalClosing = {
+              ...findClosing[i].dataValues,
+              periode: `${moment().subtract(1, 'month').format('YYYY-MM')}-${findClosing[i].start}`
+            }
+          }
+        }
+      }
+
+      // Kalau ga ada closing spesifik, pake yang 'all'
+      if (!finalClosing) {
+        const monthClose = moment().format('MM-YYYY')
+        if (monthSubmit === monthClose) {
+          const date = `${findAllClosing.start}-${monthClose}`
+          if (today >= date) {
+            finalClosing = {
+              ...findAllClosing.dataValues,
+              periode: `${moment(date).format('YYYY-MM')}-${findAllClosing.start}`
+            }
+          } else {
+            finalClosing = {
+              ...findAllClosing.dataValues,
+              periode: `${moment().subtract(1, 'month').format('YYYY-MM')}-${findAllClosing.start}`
+            }
+          }
+        }
+      }
+
+      // ========== LOGIC BARU: Tentuin actualEndDate (hard limit dari start periode next) ==========
+      let actualEndDate = null
+      const nextMonth = moment().add(1, 'month').format('MM-YYYY')
+
+      // Cari start periode berikutnya
+      const nextPeriodClosing = findClosing.find(item => {
+        return moment(item.periode).format('MM-YYYY') === nextMonth
+      })
+
+      if (nextPeriodClosing) {
+        actualEndDate = `${nextPeriodClosing.start}-${nextMonth}`
+      } else if (findAllClosing) {
+        actualEndDate = `${findAllClosing.start}-${nextMonth}`
+      }
+
+      // ========== VALIDATION AREA ==========
+      if (!findArea) {
+        return response(res, 'failed submit stock opname6', {}, 404, false)
+      }
+
+      const findStock = await stock.findAll({
+        where: {
+          no_stock: no,
+          status_form: null
+        },
+        include: [
+          {
+            model: path,
+            as: 'pict'
+          },
+          {
+            model: path,
+            as: 'img'
+          }
+        ]
+      })
+
+      if (!findStock || findStock.length === 0) {
+        return response(res, 'failed submit stock opname5', {}, 404, false)
+      }
+
+      // ========== PROCESS STOCK ==========
+      const cekDoc = []
+      const temp = []
+
+      for (let i = 0; i < findStock.length; i++) {
+        const item = findStock[i]
+        const cekPict = item.pict !== undefined && item.pict.length !== 0
+        const cekImg = item.img !== undefined && item.img.length !== 0
+        const pict = item.pict.length !== 0 && item.pict[item.pict.length - 1].path
+        const img = item.img.length !== 0 && item.img[item.img.length - 1].path
+
+        const findDoc = await docUser.findAll({
+          where: {
+            [Op.and]: [
+              { no_stock: item.no_asset }
+            ]
+          },
+          include: [
+            {
+              model: stock,
+              as: 'stock'
+            }
+          ]
+        })
+
+        if (findDoc.length > 0 && findDoc.find(item => item.stock === null) !== undefined) {
+          const validDoc = findDoc.filter(item => item.stock === null)
+          for (let j = 0; j < validDoc.length; j++) {
+            const data = {
+              status_form: 1,
+              history: `approved by ${role} (${name}) at ${moment().format('DD/MM/YYYY h:mm a')}`,
+              status_app: 1,
+              image: cekPict ? pict : cekImg ? img : null,
+              date_img: moment(),
+              id_doc: validDoc[j].id,
+              tanggalStock: moment(),
+              id_applicant: idUser,
+              periode_stock: finalClosing ? finalClosing.periode : moment(),
+              end_stock: finalClosing ? finalClosing.end : 6,
+              start_stock: finalClosing ? finalClosing.start : 26
+            }
+            const findData = await stock.findByPk(findStock[i].id)
+            if (findData) {
+              await findData.update(data)
+              temp.push(findData)
+              cekDoc.push(validDoc[j])
+            }
+          }
+        } else {
+          const data = {
+            status_form: 1,
+            history: `approved by ${role} (${name}) at ${moment().format('DD/MM/YYYY h:mm a')}`,
+            status_app: 1,
+            image: cekPict ? pict : cekImg ? img : null,
+            date_img: moment(),
+            tanggalStock: moment(),
+            id_applicant: idUser,
+            periode_stock: finalClosing ? finalClosing.periode : moment(),
+            end_stock: finalClosing ? finalClosing.end : 6,
+            start_stock: finalClosing ? finalClosing.start : 26
+          }
+          const findData = await stock.findByPk(findStock[i].id)
+          if (findData) {
+            await findData.update(data)
+            temp.push(findData)
+          }
+        }
+      }
+
+      if (temp.length === 0) {
+        return response(res, 'failed submit stock opname4', {}, 404, false)
+      }
+
+      // ========== UPDATE ASSET ==========
+      const updateAsset = []
+      for (let i = 0; i < findStock.length; i++) {
+        const data = {
+          status_fisik: null,
+          keterangan: null,
+          kondisi: null,
+          grouping: null
+        }
+        const result = await asset.findOne({
+          where: {
+            no_asset: findStock[i].no_asset
+          }
+        })
+        if (result) {
+          await result.update(data)
+          updateAsset.push(result)
+        }
+      }
+
+      // ========== UPDATE RESERVOIR ==========
+      const findNewReser = await reservoir.findOne({
+        where: {
+          no_transaksi: no
+        }
+      })
+
+      if (findNewReser) {
+        const upDataReser = {
+          status: 'used',
+          createdAt: moment()
+        }
+        await findNewReser.update(upDataReser)
+        return response(res, 'success submit stock opname', {
+          updateAsset,
+          findNewReser,
+          cekDoc,
+          finalClosing,
+          actualEndDate // Ini batas akhir yang REAL
+        })
+      } else {
+        return response(res, 'success submit stock opname', {
+          cekDoc,
+          finalClosing,
+          actualEndDate // Ini batas akhir yang REAL
+        })
       }
     } catch (error) {
       return response(res, error.message, {}, 500, false)

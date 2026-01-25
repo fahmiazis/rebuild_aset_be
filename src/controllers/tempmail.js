@@ -1,4 +1,4 @@
-const { resmail, tempmail, ttd, role, depo, user, pengadaan, disposal, mutasi, stock, role_user, detail_item } = require('../models') // eslint-disable-line
+const { clossing, resmail, tempmail, ttd, role, depo, user, pengadaan, disposal, mutasi, stock, role_user, detail_item } = require('../models') // eslint-disable-line
 const joi = require('joi')
 const { Op } = require('sequelize')
 const response = require('../helpers/response')
@@ -3691,109 +3691,375 @@ module.exports = {
       const name = req.user.name
       const fullname = req.user.fullname
       const level = req.user.level
-      const { nameTo, to, cc, message, no, tipe, subject, draft, listData, proses } = req.body
-      const findRole = await role.findOne({
-        where: {
-          nomor: level
-        }
-      })
-      const findAllRole = await role.findAll()
-      if (findRole) {
-        const transaksi = tipe === 'pengadaan' ? pengadaan : tipe === 'disposal' || tipe === 'persetujuan' ? disposal : tipe === 'mutasi' ? mutasi : tipe === 'user' ? user : stock
-        // const title = tipe === 'ikk' ? 'IKK' : tipe === 'klaim' ? 'Klaim' : 'Operasional'
-        const findData = await transaksi.findAll({
+      const { nameTo, to, cc, message, no, tipe, subject, draft, listData, proses, typeEmail } = req.body
+      if (typeEmail === 'reminder opname') {
+        const findAllTo = await user.findAll({
           where: {
             [Op.and]: [
-              tipe === 'pengadaan'
+              {
+                [Op.or]: [
+                  { user_level: 5 },
+                  { user_level: 9 }
+                ]
+              },
+              {
+                [Op.or]: [
+                  { status: { [Op.ne]: 'inactive' } },
+                  { status: { [Op.is]: null } }
+                ]
+              }
+            ]
+          }
+        })
+
+        const findAllCc = await user.findAll({
+          where: {
+            [Op.and]: [
+              {
+                [Op.or]: [
+                  { user_level: 7 },
+                  { user_level: 12 },
+                  { user_level: 27 }
+                ]
+              },
+              {
+                [Op.or]: [
+                  { status: { [Op.ne]: 'inactive' } },
+                  { status: { [Op.is]: null } }
+                ]
+              }
+            ]
+          }
+        })
+
+        let toEmail = ''
+        let ccEmail = ''
+
+        for (let i = 0; i < findAllTo.length; i++) {
+          toEmail += i === (findAllTo.length - 1) ? findAllTo[i].email : `${findAllTo[i].email}, `
+        }
+
+        for (let i = 0; i < findAllCc.length; i++) {
+          ccEmail += i === (findAllCc.length - 1) ? findAllCc[i].email : `${findAllCc[i].email}, `
+        }
+
+        const today = moment().format('DD-MM-YYYY')
+        const monthSubmit = moment().format('MM-YYYY')
+
+        const findClosing = await clossing.findAll({
+          where: {
+            type_clossing: 'periode'
+          }
+        })
+
+        const findAllClosing = await clossing.findOne({
+          where: {
+            type_clossing: 'all'
+          }
+        })
+
+        // ========== LOGIC BARU: Tentuin finalClosing (periode aktif sekarang) ==========
+        let finalClosing = null
+
+        for (let i = 0; i < findClosing.length; i++) {
+          const monthClose = moment(findClosing[i].periode).format('MM-YYYY')
+          if (monthSubmit === monthClose) {
+            const date = `${findClosing[i].start}-${monthClose}`
+            if (today >= date) {
+              finalClosing = findClosing[i].dataValues
+            } else {
+              finalClosing = {
+                ...findClosing[i].dataValues,
+                periode: `${moment().subtract(1, 'month').format('YYYY-MM')}-${findClosing[i].start}`
+              }
+            }
+          }
+        }
+
+        // Kalau ga ada closing spesifik, pake yang 'all'
+        if (!finalClosing) {
+          const monthClose = moment().format('MM-YYYY')
+          if (monthSubmit === monthClose) {
+            const date = `${findAllClosing.start}-${monthClose}`
+            if (today >= date) {
+              finalClosing = {
+                ...findAllClosing.dataValues,
+                periode: `${moment(date).format('YYYY-MM')}-${findAllClosing.start}`
+              }
+            } else {
+              finalClosing = {
+                ...findAllClosing.dataValues,
+                periode: `${moment().subtract(1, 'month').format('YYYY-MM')}-${findAllClosing.start}`
+              }
+            }
+          }
+        }
+
+        const periodeOpname = moment(finalClosing.periode).format('MMMM YYYY').toUpperCase()
+
+        const mailOptions = {
+          from: 'noreply_aset@pinusmerahabadi.co.id',
+          replyTo: 'noreply_aset@pinusmerahabadi.co.id',
+          to: `${toEmail}`,
+          cc: `${ccEmail}, noreplyofr@gmail.com, yuda.firmansyah@pinusmerahabadi.co.id, neng_rina@pinusmerahabadi.co.id, pmaho_asset1@pinusmerahabadi.co.id, pmaho_asset2@pinusmerahabadi.co.id`,
+          // to: 'neng_rina@pinusmerahabadi.co.id',
+          // cc: 'pmaho_asset1@pinusmerahabadi.co.id, fahmi_aziz@pinusmerahabadi.co.id, noreplyofr@gmail.com',
+          // to: 'noreplyofr@gmail.com',
+          // cc: 'fahmi_aziz@pinusmerahabadi.co.id, fahmiazis797@gmail.com',
+          subject: `REMINDER OPNAME ASSET ${periodeOpname}`,
+          html: `
+            <head>
+                <meta charset="UTF-8">
+                <meta name="viewport" content="width=device-width, initial-scale=1.0">
+                <title>Reminder Stock Opname Asset</title>
+            </head>
+            <body style="margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f4f4f4;">
+                <table width="100%" cellpadding="0" cellspacing="0" style="background-color: #f4f4f4; padding: 20px 0;">
+                    <tr>
+                        <td align="center">
+                            <!-- Main Container -->
+                            <table width="600" cellpadding="0" cellspacing="0" style="background-color: #ffffff; border-radius: 10px; overflow: hidden; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
+                                
+                                <!-- Header -->
+                                <tr>
+                                    <td style="background: linear-gradient(135deg, #c0392b 0%, #e74c3c 100%); padding: 40px 30px; text-align: center;">
+                                        <h1 style="margin: 0; color: #ffffff; font-size: 28px; font-weight: 700;">
+                                            🔔 Reminder Stock Opname Asset
+                                        </h1>
+                                        <p style="margin: 10px 0 0 0; color: rgba(255,255,255,0.9); font-size: 14px;">
+                                            Asset Management PMA
+                                        </p>
+                                    </td>
+                                </tr>
+
+                                <!-- Content -->
+                                <tr>
+                                    <td style="padding: 40px 30px;">
+                                        
+                                        <!-- Greeting -->
+                                        <p style="margin: 0 0 20px 0; color: #333333; font-size: 16px; line-height: 1.6;">
+                                            <strong>Dear All Aos & All PIC Asset HO</strong>
+                                        </p>
+
+                                        <p style="margin: 0 0 20px 0; color: #333333; font-size: 16px; line-height: 1.6;">
+                                            <strong>cc : All OM, All BM, All Manager</strong>
+                                        </p>
+
+                                        <!-- Main Message -->
+                                        <p style="margin: 0 0 20px 0; color: #555555; font-size: 15px; line-height: 1.8;">
+                                            Dengan hormat, <br><br>
+                                            Kami informasikan bahwa periode <strong>Stock Opname Asset</strong> telah tiba sesuai dengan jadwal yang telah ditentukan. 
+                                            Kami mohon kerjasamanya untuk segera melakukan stock opname asset di area/depo yang Bapak/Ibu kelola.
+                                        </p>
+
+                                        <!-- Info Box -->
+                                        <table width="100%" cellpadding="0" cellspacing="0" style="background-color: #fff5f5; border-left: 4px solid #c0392b; border-radius: 5px; margin: 25px 0;">
+                                            <tr>
+                                                <td style="padding: 20px;">
+                                                    <h3 style="margin: 0 0 15px 0; color: #c0392b; font-size: 16px; font-weight: 600;">
+                                                        📋 Detail Informasi
+                                                    </h3>
+                                                    <table width="100%" cellpadding="5" cellspacing="0">
+                                                        <tr>
+                                                            <td style="color: #666666; font-size: 14px; width: 40%;">Periode Stock Opname:</td>
+                                                            <td style="color: #333333; font-size: 14px; font-weight: 600;">${periodeOpname}</td>
+                                                        </tr>
+                                                        <tr>
+                                                            <td style="color: #666666; font-size: 14px;">Deadline Pengajuan:</td>
+                                                            <td style="color: #c0392b; font-size: 14px; font-weight: 600;">${finalClosing.end} ${moment(finalClosing.periode).add(1, 'month').format('MMMM, YYYY')}</td>
+                                                        </tr>
+                                                    </table>
+                                                </td>
+                                            </tr>
+                                        </table>
+
+                                        <!-- Instructions -->
+                                        <div style="margin: 25px 0;">
+                                            <h3 style="margin: 0 0 15px 0; color: #333333; font-size: 16px; font-weight: 600;">
+                                                ✅ Langkah-langkah yang perlu dilakukan:
+                                            </h3>
+                                            <ol style="margin: 0; padding-left: 20px; color: #555555; font-size: 14px; line-height: 1.8;">
+                                                <li style="margin-bottom: 10px;">Login ke sistem Asset Management</li>
+                                                <li style="margin-bottom: 10px;">Pilih menu <strong>Stock Opname Asset</strong></li>
+                                                <li style="margin-bottom: 10px;">Lakukan pengecekan fisik asset di area Anda</li>
+                                                <li style="margin-bottom: 10px;">Input data hasil stock opname ke sistem</li>
+                                                <li style="margin-bottom: 10px;">Submit pengajuan stock opname sebelum deadline</li>
+                                            </ol>
+                                        </div>
+
+                                        <!-- Warning Box -->
+                                        <table width="100%" cellpadding="0" cellspacing="0" style="background-color: #fff9e6; border-left: 4px solid #ffc107; border-radius: 5px; margin: 25px 0;">
+                                            <tr>
+                                                <td style="padding: 15px;">
+                                                    <p style="margin: 0; color: #856404; font-size: 13px; line-height: 1.6;">
+                                                        ⚠️ <strong>Perhatian:</strong> Pastikan semua asset tercatat dengan benar dan lengkap. 
+                                                        Segera hubungi tim Asset Management jika ada kendala atau pertanyaan.
+                                                    </p>
+                                                </td>
+                                            </tr>
+                                        </table>
+
+                                        <!-- CTA Button -->
+                                        <table width="100%" cellpadding="0" cellspacing="0" style="margin: 30px 0;">
+                                            <tr>
+                                                <td align="center">
+                                                    <a href="https://aset.pinusmerahabadi.co.id" style="display: inline-block; background: linear-gradient(135deg, #c0392b 0%, #e74c3c 100%); color: #ffffff; text-decoration: none; padding: 15px 40px; border-radius: 50px; font-weight: 600; font-size: 15px; box-shadow: 0 4px 10px rgba(192, 57, 43, 0.3);">
+                                                        🚀 Akses Web Sekarang
+                                                    </a>
+                                                </td>
+                                            </tr>
+                                        </table>
+
+                                        <!-- Closing -->
+                                        <p style="margin: 30px 0 10px 0; color: #555555; font-size: 14px; line-height: 1.6;">
+                                            Terima kasih atas perhatian dan kerjasamanya.
+                                        </p>
+                                        <p style="margin: 0; color: #555555; font-size: 14px; line-height: 1.6;">
+                                            Hormat kami,<br>
+                                            <strong style="color: #333333;">Tim Asset</strong><br>
+                                            <span style="color: #999999; font-size: 13px;">PT. Pinus Merah Abadi</span>
+                                        </p>
+
+                                    </td>
+                                </tr>
+
+                                <!-- Footer -->
+                                <tr>
+                                    <td style="background-color: #f8f9fa; padding: 25px 30px; border-top: 1px solid #e0e0e0;">
+                                        <table width="100%" cellpadding="0" cellspacing="0">
+                                            <tr>
+                                                <td style="text-align: center;">
+                                                    <p style="margin: 0 0 10px 0; color: #999999; font-size: 12px;">
+                                                        Email ini dikirim secara otomatis oleh sistem. Mohon tidak membalas email ini.
+                                                    </p>
+                                                    <p style="margin: 0; color: #999999; font-size: 12px;">
+                                                        Untuk informasi lebih lanjut hubungi: <a href="mailto:pmaho_asset1@pinusmerahabadi.co.id" style="color: #c0392b; text-decoration: none;">pmaho_asset1@pinusmerahabadi.co.id</a>
+                                                    </p>
+                                                    <p style="margin: 15px 0 0 0; color: #cccccc; font-size: 11px;">
+                                                        © 2026 Asset Management PMA
+                                                    </p>
+                                                </td>
+                                            </tr>
+                                        </table>
+                                    </td>
+                                </tr>
+
+                            </table>
+                        </td>
+                    </tr>
+                </table>
+            </body>
+          `
+        }
+        const sendEmail = await wrapMail.wrapedSendMail(mailOptions)
+        if (sendEmail) {
+          return response(res, 'success send email', { sendEmail, toEmail, ccEmail, findAllCc, findAllTo })
+        } else {
+          return response(res, 'gagal kirim email', { sendEmail, toEmail, ccEmail, findAllCc, findAllTo })
+        }
+      } else {
+        const findRole = await role.findOne({
+          where: {
+            nomor: level
+          }
+        })
+        const findAllRole = await role.findAll()
+        if (findRole) {
+          const transaksi = tipe === 'pengadaan' ? pengadaan : tipe === 'disposal' || tipe === 'persetujuan' ? disposal : tipe === 'mutasi' ? mutasi : tipe === 'user' ? user : stock
+          // const title = tipe === 'ikk' ? 'IKK' : tipe === 'klaim' ? 'Klaim' : 'Operasional'
+          const findData = await transaksi.findAll({
+            where: {
+              [Op.and]: [
+                tipe === 'pengadaan'
                 ? { no_pengadaan: no } : tipe === 'disposal'      // eslint-disable-line
                   ? { no_disposal: no } : tipe === 'persetujuan'  // eslint-disable-line
                     ? { no_persetujuan: no } : tipe === 'mutasi'  // eslint-disable-line
                       ? { no_mutasi: no }  : tipe === 'user'     // eslint-disable-line
                         ? { mpn_number: no } : { no_stock: no }   // eslint-disable-line
-            ]
-          }
-        })
-        if (findData.length > 0) {
-          const cekResmail = []
-          const dataDraft = draft.result
-          const findResmail = await resmail.findOne({
-            where: {
-              from: name,
-              no_transaksi: no,
-              [Op.and]: [
-                { type: { [Op.like]: `%${dataDraft.type}` } },
-                { menu: { [Op.like]: `%${dataDraft.menu}` } }
               ]
             }
           })
-          const tostr = JSON.stringify(draft.to)
-          const ccstr = JSON.stringify(draft.cc)
-          if (findResmail) {
-            const dataUpdate = {
-              from: name,
-              to: tostr,
-              cc: ccstr,
-              no_transaksi: no,
-              type: dataDraft.type,
-              menu: dataDraft.menu,
-              kode_plant: tipe === 'user' ? findData[0].request_kode : findData[0].kode_plant,
-              type_trans: tipe,
-              subject: subject,
-              message: message,
-              status: parseInt(findResmail.status) + 1,
-              history: `${findResmail.history}, send email by ${name} at ${moment().format('DD/MM/YYYY h:mm:ss a')}`
+          if (findData.length > 0) {
+            const cekResmail = []
+            const dataDraft = draft.result
+            const findResmail = await resmail.findOne({
+              where: {
+                from: name,
+                no_transaksi: no,
+                [Op.and]: [
+                  { type: { [Op.like]: `%${dataDraft.type}` } },
+                  { menu: { [Op.like]: `%${dataDraft.menu}` } }
+                ]
+              }
+            })
+            const tostr = JSON.stringify(draft.to)
+            const ccstr = JSON.stringify(draft.cc)
+            if (findResmail) {
+              const dataUpdate = {
+                from: name,
+                to: tostr,
+                cc: ccstr,
+                no_transaksi: no,
+                type: dataDraft.type,
+                menu: dataDraft.menu,
+                kode_plant: tipe === 'user' ? findData[0].request_kode : findData[0].kode_plant,
+                type_trans: tipe,
+                subject: subject,
+                message: message,
+                status: parseInt(findResmail.status) + 1,
+                history: `${findResmail.history}, send email by ${name} at ${moment().format('DD/MM/YYYY h:mm:ss a')}`
+              }
+              const updateRes = await findResmail.update(dataUpdate)
+              if (updateRes) {
+                cekResmail.push(1)
+              }
+            } else {
+              const dataCreate = {
+                from: name,
+                to: tostr,
+                cc: ccstr,
+                no_transaksi: no,
+                type: dataDraft.type,
+                menu: dataDraft.menu,
+                kode_plant: tipe === 'user' ? findData[0].request_kode : findData[0].kode_plant,
+                type_trans: tipe,
+                subject: subject,
+                message: message,
+                status: 1,
+                history: `send email by ${name} at ${moment().format('DD/MM/YYYY h:mm:ss a')}`
+              }
+              const createRes = await resmail.create(dataCreate)
+              if (createRes) {
+                cekResmail.push(1)
+              }
             }
-            const updateRes = await findResmail.update(dataUpdate)
-            if (updateRes) {
-              cekResmail.push(1)
-            }
-          } else {
-            const dataCreate = {
-              from: name,
-              to: tostr,
-              cc: ccstr,
-              no_transaksi: no,
-              type: dataDraft.type,
-              menu: dataDraft.menu,
-              kode_plant: tipe === 'user' ? findData[0].request_kode : findData[0].kode_plant,
-              type_trans: tipe,
-              subject: subject,
-              message: message,
-              status: 1,
-              history: `send email by ${name} at ${moment().format('DD/MM/YYYY h:mm:ss a')}`
-            }
-            const createRes = await resmail.create(dataCreate)
-            if (createRes) {
-              cekResmail.push(1)
-            }
-          }
-          if (cekResmail.length > 0) {
-            const cekList = [proses, tipe, listData]
-            const cekNon = [proses, tipe, listData]
-            let tableTd = ''
-            const dataTo = nameTo === undefined ? '' : nameTo
-            const subjectFinal = `(${dataTo}) ${subject}`
-            for (let i = 0; i < (tipe === 'stock' && proses === 'reminder' ? listData.length : tipe === 'stock' && proses !== 'reminder' ? 1 : findData.length); i++) {
-              const data = findData[i]
-              const dateData = tipe === 'pengadaan' ? data.tglIo : tipe === 'disposal' ? data.tanggalDis : tipe === 'mutasi' ? data.tanggalMut : tipe === 'user' ? data.updatedAt : data.tanggalStock
-              // if (tipe !== 'vendor' && proses === 'reject perbaikan' && listData !== undefined && listData.length > 0) {
-              //   if (listData.find((item) => parseInt(item) === parseInt(data.id)) !== undefined) {
-              //     const element = `
-              //     <tr>
-              //       <th>${findData[i].no_transaksi}</th>
-              //       <th>${findData[i].cost_center}</th>
-              //       <th>${findData[i].area}</th>
-              //       <th>${findData[i].no_coa}</th>
-              //       <th>${findData[i].sub_coa}</th>
-              //       <th>${findData[i].keterangan || findData[i].uraian}</th>
-              //       <th>${moment(dateData || moment()).format('DD MMMM YYYY')}</th>
-              //     </tr>`
-              //     tableTd = tableTd + element
-              //     cekList.push(listData.find((item) => parseInt(item) === parseInt(data.id)))
-              //   }
-              // } else {
-              const element = tipe === 'pengadaan'
-                ? `
+            if (cekResmail.length > 0) {
+              const cekList = [proses, tipe, listData]
+              const cekNon = [proses, tipe, listData]
+              let tableTd = ''
+              const dataTo = nameTo === undefined ? '' : nameTo
+              const subjectFinal = `(${dataTo}) ${subject}`
+              for (let i = 0; i < (tipe === 'stock' && proses === 'reminder' ? listData.length : tipe === 'stock' && proses !== 'reminder' ? 1 : findData.length); i++) {
+                const data = findData[i]
+                const dateData = tipe === 'pengadaan' ? data.tglIo : tipe === 'disposal' ? data.tanggalDis : tipe === 'mutasi' ? data.tanggalMut : tipe === 'user' ? data.updatedAt : data.tanggalStock
+                // if (tipe !== 'vendor' && proses === 'reject perbaikan' && listData !== undefined && listData.length > 0) {
+                //   if (listData.find((item) => parseInt(item) === parseInt(data.id)) !== undefined) {
+                //     const element = `
+                //     <tr>
+                //       <th>${findData[i].no_transaksi}</th>
+                //       <th>${findData[i].cost_center}</th>
+                //       <th>${findData[i].area}</th>
+                //       <th>${findData[i].no_coa}</th>
+                //       <th>${findData[i].sub_coa}</th>
+                //       <th>${findData[i].keterangan || findData[i].uraian}</th>
+                //       <th>${moment(dateData || moment()).format('DD MMMM YYYY')}</th>
+                //     </tr>`
+                //     tableTd = tableTd + element
+                //     cekList.push(listData.find((item) => parseInt(item) === parseInt(data.id)))
+                //   }
+                // } else {
+                const element = tipe === 'pengadaan'
+                  ? `
                     <tr>
                       <td>${i + 1}</td>
                       <td>${findData[i].no_pengadaan}</td>
@@ -3805,8 +4071,8 @@ module.exports = {
                       <td>${findData[i].isAsset === 'false' ? 'Non Aset' : findData[i].isAsset === 'true' ? 'Aset' : 'Belum Teridentifikasi'}</td>
                       <td>${moment(dateData || moment()).format('DD MMMM YYYY')}</td>
                     </tr>`
-                : tipe === 'stock' && proses !== 'reminder'
-                  ? `
+                  : tipe === 'stock' && proses !== 'reminder'
+                    ? `
                   <tr>
                     <td>1</td>
                     <td>${findData[0].no_stock}</td>
@@ -3814,8 +4080,8 @@ module.exports = {
                     <td>${findData[0].area}</td>
                     <td>${moment(findData[0].tanggalStock).format('DD MMMM YYYY')}</td>
                   </tr>`
-                  : tipe === 'stock' && proses === 'reminder'
-                    ? `
+                    : tipe === 'stock' && proses === 'reminder'
+                      ? `
                   <tr>
                     <td>${listData[i].no_asset}</td>
                     <td>${level === 5 || level === 9 ? listData[i].nama_asset : listData[i].deskripsi}</td>
@@ -3828,8 +4094,8 @@ module.exports = {
                     <td>${listData[i].grouping}</td>
                     <td>${listData[i].keterangan}</td>
                   </tr>`
-                    : tipe === 'mutasi'
-                      ? `
+                      : tipe === 'mutasi'
+                        ? `
                       <tr>
                         <td>${findData[i].no_mutasi}</td>
                         <td>${findData[i].no_asset}</td>
@@ -3840,8 +4106,8 @@ module.exports = {
                         <td>${findData[i].cost_center_rec}</td>
                         <td>${moment(findData[i].tanggalMut).format('DD MMMM YYYY')}</td>
                       </tr>`
-                      : tipe === 'disposal' || tipe === 'persetujuan'
-                        ? `
+                        : tipe === 'disposal' || tipe === 'persetujuan'
+                          ? `
                         <tr>
                           <td>${findData[i].no_disposal}</td>
                           <td>${findData[i].nilai_jual === 0 || findData[i].nilai_jual === '0' ? 'Pemusnahan' : 'Penjualan'}</td>
@@ -3851,8 +4117,8 @@ module.exports = {
                           <td>${findData[i].area}</td>
                           <td>${moment(tipe === 'persetujuan' ? findData[i].date_persetujuan : findData[i].tanggalDis).format('DD MMMM YYYY')}</td>
                         </tr>`
-                        : tipe === 'user'
-                          ? `
+                          : tipe === 'user'
+                            ? `
                           <tr>
                             <td>${findData[i].username}</td>
                             <td>${findData[i].fullname}</td>
@@ -3868,7 +4134,7 @@ module.exports = {
                             <td>${findData[i].request_kode}</td>
                             <td>${moment().format('DD MMMM YYYY')}</td>
                           </tr>`
-                          : `
+                            : `
                             <tr>
                               <th>${findData[i].no_transaksi}</th>
                               <th>${findData[i].cost_center}</th>
@@ -3878,12 +4144,12 @@ module.exports = {
                               <th>${findData[i].keterangan || findData[i].uraian}</th>
                               <th>${moment(dateData || moment()).format('DD MMMM YYYY')}</th>
                             </tr>`
-              tableTd = tableTd + element
-              cekNon.push(data)
+                tableTd = tableTd + element
+                cekNon.push(data)
               // }
-            }
-            const tabletr = tipe === 'pengadaan'
-              ? `
+              }
+              const tabletr = tipe === 'pengadaan'
+                ? `
                 <tr>
                   <th>No</th>
                   <th>NO.AJUAN</th>
@@ -3895,8 +4161,8 @@ module.exports = {
                   <th>STATUS ASET</th>
                   <th>TANGGAL AJUAN</th>
               </tr>`
-              : tipe === 'stock' && proses !== 'reminder'
-                ? `
+                : tipe === 'stock' && proses !== 'reminder'
+                  ? `
                 <tr>
                   <th>No</th>
                   <th>No Stock Opname</th>
@@ -3904,8 +4170,8 @@ module.exports = {
                   <th>Area</th>
                   <th>Tanggal Stock Opname</th>
                 </tr>`
-                : tipe === 'stock' && proses === 'reminder'
-                  ? `
+                  : tipe === 'stock' && proses === 'reminder'
+                    ? `
                 <tr>
                   <th>NO. ASET</th>
                   <th>DESKRIPSI</th>
@@ -3918,8 +4184,8 @@ module.exports = {
                   <th>STATUS ASET</th>
                   <th>KETERANGAN</th>
                 </tr>`
-                  : tipe === 'mutasi'
-                    ? `
+                    : tipe === 'mutasi'
+                      ? `
                   <tr>
                     <th>No Mutasi</th>
                     <th>No Asset</th>
@@ -3930,8 +4196,8 @@ module.exports = {
                     <th>Cost Ctr Penerima</th>
                     <th>TANGGAL AJUAN</th>
                   </tr>`
-                    : tipe === 'disposal' || tipe === 'persetujuan'
-                      ? `
+                      : tipe === 'disposal' || tipe === 'persetujuan'
+                        ? `
                     <tr>
                       <th>No Disposal</th>
                       <th>Tipe</th>
@@ -3941,8 +4207,8 @@ module.exports = {
                       <th>Cabang / Depo</th>
                       <th>Tgl ${tipe === 'persetujuan' ? 'Persetujuan' : 'Ajuan'}</th>
                     </tr>`
-                      : tipe === 'user'
-                        ? `
+                        : tipe === 'user'
+                          ? `
                         <tr>
                           <th>USER NAME</th>
                           <th>FULL NAME</th>
@@ -3953,7 +4219,7 @@ module.exports = {
                           <th>KODE</th>
                           <th>TGL REQUEST</th>
                         </tr>`
-                        : `
+                          : `
                         <tr>
                           <th>NO.AJUAN</th>
                           <th>COST CENTRE</th>
@@ -3963,17 +4229,17 @@ module.exports = {
                           <th>KETERANGAN TAMBAHAN</th>
                           <th>TANGGAL AJUAN</th>
                         </tr>`
-            const mailOptions = {
-              from: 'noreply_aset@pinusmerahabadi.co.id',
-              replyTo: 'noreply_aset@pinusmerahabadi.co.id',
-              to: `${to}`,
-              cc: `${cc.split(',')}, noreplyofr@gmail.com, yuda.firmansyah@pinusmerahabadi.co.id, neng_rina@pinusmerahabadi.co.id, pmaho_asset1@pinusmerahabadi.co.id, pmaho_asset2@pinusmerahabadi.co.id`,
-              // to: 'neng_rina@pinusmerahabadi.co.id',
-              // cc: 'pmaho_asset1@pinusmerahabadi.co.id, fahmi_aziz@pinusmerahabadi.co.id, noreplyofr@gmail.com',
-              // to: 'noreplyofr@gmail.com',
-              // cc: 'fahmi_aziz@pinusmerahabadi.co.id, fahmiazis797@gmail.com',
-              subject: `${subjectFinal}`,
-              html: `
+              const mailOptions = {
+                from: 'noreply_aset@pinusmerahabadi.co.id',
+                replyTo: 'noreply_aset@pinusmerahabadi.co.id',
+                to: `${to}`,
+                cc: `${cc.split(',')}, noreplyofr@gmail.com, yuda.firmansyah@pinusmerahabadi.co.id, neng_rina@pinusmerahabadi.co.id, pmaho_asset1@pinusmerahabadi.co.id, pmaho_asset2@pinusmerahabadi.co.id`,
+                // to: 'neng_rina@pinusmerahabadi.co.id',
+                // cc: 'pmaho_asset1@pinusmerahabadi.co.id, fahmi_aziz@pinusmerahabadi.co.id, noreplyofr@gmail.com',
+                // to: 'noreplyofr@gmail.com',
+                // cc: 'fahmi_aziz@pinusmerahabadi.co.id, fahmiazis797@gmail.com',
+                subject: `${subjectFinal}`,
+                html: `
                   <head>
                   <style type="text/css">
                   body {
@@ -4090,21 +4356,22 @@ module.exports = {
                       </div>
                   </body>
                   `
-            }
-            const sendEmail = await wrapMail.wrapedSendMail(mailOptions)
-            if (sendEmail) {
-              return response(res, 'success send email', { sendEmail, cekList, cekNon, subjectFinal })
+              }
+              const sendEmail = await wrapMail.wrapedSendMail(mailOptions)
+              if (sendEmail) {
+                return response(res, 'success send email', { sendEmail, cekList, cekNon, subjectFinal })
+              } else {
+                return response(res, 'gagal kirim email', { sendEmail, cekList, cekNon, subjectFinal })
+              }
             } else {
-              return response(res, 'gagal kirim email', { sendEmail, cekList, cekNon, subjectFinal })
+              return response(res, 'failed send email1', { findData }, 404, false)
             }
           } else {
-            return response(res, 'failed send email1', { findData }, 404, false)
+            return response(res, 'failed send email2', { findData }, 404, false)
           }
         } else {
-          return response(res, 'failed send email2', { findData }, 404, false)
+          return response(res, 'failed get email3', { findRole }, 404, false)
         }
-      } else {
-        return response(res, 'failed get email3', { findRole }, 404, false)
       }
     } catch (error) {
       return response(res, error.message, {}, 500, false)
