@@ -3831,12 +3831,12 @@ module.exports = {
         const mailOptions = {
           from: 'noreply_aset@pinusmerahabadi.co.id',
           replyTo: 'noreply_aset@pinusmerahabadi.co.id',
-          // to: `${toEmail}`,
-          // cc: `${ccEmail}, noreplyofr@gmail.com, yuda.firmansyah@pinusmerahabadi.co.id, neng_rina@pinusmerahabadi.co.id, pmaho_asset1@pinusmerahabadi.co.id, pmaho_asset2@pinusmerahabadi.co.id`,
+          to: `${toEmail}`,
+          cc: `${ccEmail}, noreplyofr@gmail.com, yuda.firmansyah@pinusmerahabadi.co.id, neng_rina@pinusmerahabadi.co.id, pmaho_asset1@pinusmerahabadi.co.id, pmaho_asset2@pinusmerahabadi.co.id`,
           // to: 'neng_rina@pinusmerahabadi.co.id',
           // cc: 'pmaho_asset1@pinusmerahabadi.co.id, fahmi_aziz@pinusmerahabadi.co.id, noreplyofr@gmail.com',
-          to: 'noreplyofr@gmail.com',
-          cc: 'fahmi_aziz@pinusmerahabadi.co.id, fahmiazis797@gmail.com',
+          // to: 'noreplyofr@gmail.com',
+          // cc: 'fahmi_aziz@pinusmerahabadi.co.id, fahmiazis797@gmail.com',
           subject: `REMINDER OPNAME ASSET ${periodeOpname}`,
           html: `
           <head>
