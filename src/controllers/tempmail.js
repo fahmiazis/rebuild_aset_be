@@ -3785,11 +3785,17 @@ module.exports = {
           if (monthSubmit === monthClose) {
             const date = `${findClosing[i].start}-${monthClose}`
             if (today >= date) {
-              finalClosing = findClosing[i].dataValues
+              finalClosing = {
+                ...findClosing[i].dataValues,
+                periodeEmail: `${moment(findClosing[i].periode).format('MMMM YYYY')}`,
+                deadlineEmail: `${moment(findClosing[i].periode).add(1, 'month').format('MMMM YYYY')}`
+              }
             } else {
               finalClosing = {
                 ...findClosing[i].dataValues,
-                periode: `${moment().subtract(1, 'month').format('YYYY-MM')}-${findClosing[i].start}`
+                periode: `${moment().subtract(1, 'month').format('YYYY-MM')}-${findClosing[i].start}`,
+                periodeEmail: `${moment().subtract(1, 'month').format('MMMM YYYY')}`,
+                deadlineEmail: `${moment().format('MMMM YYYY')}`
               }
             }
           }
@@ -3803,20 +3809,24 @@ module.exports = {
             if (today >= date) {
               finalClosing = {
                 ...findAllClosing.dataValues,
-                periode: `${moment(date).format('YYYY-MM')}-${findAllClosing.start}`
+                periode: `${moment(date).format('YYYY-MM')}-${findAllClosing.start}`,
+                periodeEmail: `${moment(date).format('MMMM YYYY')}`,
+                deadlineEmail: `${moment(date).add(1, 'month').format('MMMM YYYY')}`
               }
             } else {
               finalClosing = {
                 ...findAllClosing.dataValues,
-                periode: `${moment().subtract(1, 'month').format('YYYY-MM')}-${findAllClosing.start}`
+                periode: `${moment().subtract(1, 'month').format('YYYY-MM')}-${findAllClosing.start}`,
+                periodeEmail: `${moment().subtract(1, 'month').format('MMMM YYYY')}`,
+                deadlineEmail: `${moment().format('MMMM YYYY')}`
               }
             }
           }
         }
 
-        const periodeOpname = moment(finalClosing.periode).format('MMMM YYYY').toUpperCase()
+        const periodeOpname = finalClosing.periodeEmail.toUpperCase()
 
-        const deadlineOpname = `${finalClosing.end} ${moment(finalClosing.periode).add(1, 'month').format('MMMM, YYYY')}`
+        const deadlineOpname = `${finalClosing.end} ${finalClosing.deadlineEmail}`
 
         const mailOptions = {
           from: 'noreply_aset@pinusmerahabadi.co.id',
@@ -3887,7 +3897,7 @@ module.exports = {
                                                       </tr>
                                                       <tr>
                                                           <td style="color: #666666; font-size: 14px;">Deadline Pengajuan:</td>
-                                                          <td style="color: #c0392b; font-size: 14px; font-weight: 600;">${deadlineOpname}}</td>
+                                                          <td style="color: #c0392b; font-size: 14px; font-weight: 600;">${deadlineOpname}</td>
                                                       </tr>
                                                   </table>
                                               </td>
@@ -3982,9 +3992,9 @@ module.exports = {
         }
         const sendEmail = await wrapMail.wrapedSendMail(mailOptions)
         if (sendEmail) {
-          return response(res, 'success send email', { sendEmail, toEmail, ccEmail, findAllCc, findAllTo })
+          return response(res, 'success send email', { sendEmail, toEmail, ccEmail, findAllCc, findAllTo, finalClosing })
         } else {
-          return response(res, 'gagal kirim email', { sendEmail, toEmail, ccEmail, findAllCc, findAllTo })
+          return response(res, 'gagal kirim email', { sendEmail, toEmail, ccEmail, findAllCc, findAllTo, finalClosing })
         }
       } else {
         const findRole = await role.findOne({
