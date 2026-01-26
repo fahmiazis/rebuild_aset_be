@@ -3732,6 +3732,14 @@ module.exports = {
           }
         })
 
+        const findRoleCc = await role_user.findAll({
+          where: {
+            [Op.or]: [
+              { id_role: 27 }
+            ]
+          }
+        })
+
         let toEmail = ''
         let ccEmail = ''
 
@@ -3740,7 +3748,18 @@ module.exports = {
         }
 
         for (let i = 0; i < findAllCc.length; i++) {
-          ccEmail += i === (findAllCc.length - 1) ? findAllCc[i].email : `${findAllCc[i].email}, `
+          ccEmail += `${findAllCc[i].email}, `
+        }
+
+        for (let i = 0; i < findRoleCc.length; i++) {
+          const findUser = await user.findOne({
+            where: {
+              username: findRoleCc[i].username
+            }
+          })
+          if (findUser) {
+            ccEmail += `${findUser.email}, `
+          }
         }
 
         const today = moment().format('DD-MM-YYYY')
@@ -3805,150 +3824,158 @@ module.exports = {
           // to: 'neng_rina@pinusmerahabadi.co.id',
           // cc: 'pmaho_asset1@pinusmerahabadi.co.id, fahmi_aziz@pinusmerahabadi.co.id, noreplyofr@gmail.com',
           // to: 'noreplyofr@gmail.com',
-          // cc: 'fahmi_aziz@pinusmerahabadi.co.id, fahmiazis797@gmail.com',
+          // cc: 'fahmi_aziz@pinusmerahabadi.co.id, fahmiazis797@gmail.com, pmaho_asset1@pinusmerahabadi.co.id, pmaho_asset2@pinusmerahabadi.co.id',
           subject: `REMINDER OPNAME ASSET ${periodeOpname}`,
           html: `
-            <head>
-                <meta charset="UTF-8">
-                <meta name="viewport" content="width=device-width, initial-scale=1.0">
-                <title>Reminder Stock Opname Asset</title>
-            </head>
-            <body style="margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f4f4f4;">
-                <table width="100%" cellpadding="0" cellspacing="0" style="background-color: #f4f4f4; padding: 20px 0;">
-                    <tr>
-                        <td align="center">
-                            <!-- Main Container -->
-                            <table width="600" cellpadding="0" cellspacing="0" style="background-color: #ffffff; border-radius: 10px; overflow: hidden; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
-                                
-                                <!-- Header -->
-                                <tr>
-                                    <td style="background: linear-gradient(135deg, #c0392b 0%, #e74c3c 100%); padding: 40px 30px; text-align: center;">
-                                        <h1 style="margin: 0; color: #ffffff; font-size: 28px; font-weight: 700;">
-                                            🔔 Reminder Stock Opname Asset
-                                        </h1>
-                                        <p style="margin: 10px 0 0 0; color: rgba(255,255,255,0.9); font-size: 14px;">
-                                            Asset Management PMA
-                                        </p>
-                                    </td>
-                                </tr>
+          <head>
+              <meta charset="UTF-8">
+              <meta name="viewport" content="width=device-width, initial-scale=1.0">
+              <title>Reminder Stock Opname Asset</title>
+          </head>
+          <body style="margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f4f4f4;">
+              <table width="100%" cellpadding="0" cellspacing="0" style="background-color: #f4f4f4; padding: 20px 0;">
+                  <tr>
+                      <td align="center">
+                          <!-- Main Container -->
+                          <table width="600" cellpadding="0" cellspacing="0" style="background-color: #ffffff;">
+                              
+                              <!-- Header -->
+                              <tr>
+                                  <td style="background-color: #c0392b; padding: 40px 30px; text-align: center;">
+                                      <h1 style="margin: 0; color: #ffffff; font-size: 28px; font-weight: 700;">
+                                          🔔 Reminder Stock Opname Asset
+                                      </h1>
+                                      <p style="margin: 10px 0 0 0; color: #ffffff; font-size: 14px;">
+                                          Asset Management PMA
+                                      </p>
+                                  </td>
+                              </tr>
 
-                                <!-- Content -->
-                                <tr>
-                                    <td style="padding: 40px 30px;">
-                                        
-                                        <!-- Greeting -->
-                                        <p style="margin: 0 0 20px 0; color: #333333; font-size: 16px; line-height: 1.6;">
-                                            <strong>Dear All Aos & All PIC Asset HO</strong>
-                                        </p>
+                              <!-- Content -->
+                              <tr>
+                                  <td style="padding: 40px 30px;">
+                                      
+                                      <!-- Greeting -->
+                                      <p style="margin: 0 0 20px 0; color: #333333; font-size: 16px; line-height: 1.6;">
+                                          <strong>Dear All Aos & All PIC Asset HO</strong>
+                                      </p>
 
-                                        <p style="margin: 0 0 20px 0; color: #333333; font-size: 16px; line-height: 1.6;">
-                                            <strong>cc : All OM, All BM, All Manager</strong>
-                                        </p>
+                                      <p style="margin: 0 0 20px 0; color: #333333; font-size: 16px; line-height: 1.6;">
+                                          <strong>cc : All OM, All BM, All Manager</strong>
+                                      </p>
 
-                                        <!-- Main Message -->
-                                        <p style="margin: 0 0 20px 0; color: #555555; font-size: 15px; line-height: 1.8;">
-                                            Dengan hormat, <br><br>
-                                            Kami informasikan bahwa periode <strong>Stock Opname Asset</strong> telah tiba sesuai dengan jadwal yang telah ditentukan. 
-                                            Kami mohon kerjasamanya untuk segera melakukan stock opname asset di area/depo yang Bapak/Ibu kelola.
-                                        </p>
+                                      <!-- Main Message -->
+                                      <p style="margin: 0 0 20px 0; color: #555555; font-size: 15px; line-height: 1.8;">
+                                          Dengan hormat, <br><br>
+                                          Kami informasikan bahwa periode <strong>Stock Opname Asset</strong> telah tiba sesuai dengan jadwal yang telah ditentukan. 
+                                          Kami mohon kerjasamanya untuk segera melakukan stock opname asset di area/depo yang Bapak/Ibu kelola.
+                                      </p>
 
-                                        <!-- Info Box -->
-                                        <table width="100%" cellpadding="0" cellspacing="0" style="background-color: #fff5f5; border-left: 4px solid #c0392b; border-radius: 5px; margin: 25px 0;">
-                                            <tr>
-                                                <td style="padding: 20px;">
-                                                    <h3 style="margin: 0 0 15px 0; color: #c0392b; font-size: 16px; font-weight: 600;">
-                                                        📋 Detail Informasi
-                                                    </h3>
-                                                    <table width="100%" cellpadding="5" cellspacing="0">
-                                                        <tr>
-                                                            <td style="color: #666666; font-size: 14px; width: 40%;">Periode Stock Opname:</td>
-                                                            <td style="color: #333333; font-size: 14px; font-weight: 600;">${periodeOpname}</td>
-                                                        </tr>
-                                                        <tr>
-                                                            <td style="color: #666666; font-size: 14px;">Deadline Pengajuan:</td>
-                                                            <td style="color: #c0392b; font-size: 14px; font-weight: 600;">${finalClosing.end} ${moment(finalClosing.periode).add(1, 'month').format('MMMM, YYYY')}</td>
-                                                        </tr>
-                                                    </table>
-                                                </td>
-                                            </tr>
-                                        </table>
+                                      <!-- Info Box -->
+                                      <table width="100%" cellpadding="0" cellspacing="0" style="background-color: #fff5f5; border-left: 4px solid #c0392b; margin: 25px 0;">
+                                          <tr>
+                                              <td style="padding: 20px;">
+                                                  <h3 style="margin: 0 0 15px 0; color: #c0392b; font-size: 16px; font-weight: 600;">
+                                                      📋 Detail Informasi
+                                                  </h3>
+                                                  <table width="100%" cellpadding="5" cellspacing="0">
+                                                      <tr>
+                                                          <td style="color: #666666; font-size: 14px; width: 40%;">Periode Stock Opname:</td>
+                                                          <td style="color: #333333; font-size: 14px; font-weight: 600;">${periodeOpname}</td>
+                                                      </tr>
+                                                      <tr>
+                                                          <td style="color: #666666; font-size: 14px;">Deadline Pengajuan:</td>
+                                                          <td style="color: #c0392b; font-size: 14px; font-weight: 600;">${finalClosing.end} ${moment(finalClosing.periode).add(1, 'month').format('MMMM, YYYY')}</td>
+                                                      </tr>
+                                                  </table>
+                                              </td>
+                                          </tr>
+                                      </table>
 
-                                        <!-- Instructions -->
-                                        <div style="margin: 25px 0;">
-                                            <h3 style="margin: 0 0 15px 0; color: #333333; font-size: 16px; font-weight: 600;">
-                                                ✅ Langkah-langkah yang perlu dilakukan:
-                                            </h3>
-                                            <ol style="margin: 0; padding-left: 20px; color: #555555; font-size: 14px; line-height: 1.8;">
-                                                <li style="margin-bottom: 10px;">Login ke sistem Asset Management</li>
-                                                <li style="margin-bottom: 10px;">Pilih menu <strong>Stock Opname Asset</strong></li>
-                                                <li style="margin-bottom: 10px;">Lakukan pengecekan fisik asset di area Anda</li>
-                                                <li style="margin-bottom: 10px;">Input data hasil stock opname ke sistem</li>
-                                                <li style="margin-bottom: 10px;">Submit pengajuan stock opname sebelum deadline</li>
-                                            </ol>
-                                        </div>
+                                      <!-- Instructions -->
+                                      <div style="margin: 25px 0;">
+                                          <h3 style="margin: 0 0 15px 0; color: #333333; font-size: 16px; font-weight: 600;">
+                                              ✅ Langkah-langkah yang perlu dilakukan:
+                                          </h3>
+                                          <ol style="margin: 0; padding-left: 20px; color: #555555; font-size: 14px; line-height: 1.8;">
+                                              <li style="margin-bottom: 10px;">Login ke sistem Asset Management</li>
+                                              <li style="margin-bottom: 10px;">Pilih menu <strong>Stock Opname Asset</strong></li>
+                                              <li style="margin-bottom: 10px;">Lakukan pengecekan fisik asset di area Anda</li>
+                                              <li style="margin-bottom: 10px;">Input data hasil stock opname ke sistem</li>
+                                              <li style="margin-bottom: 10px;">Submit pengajuan stock opname sebelum deadline</li>
+                                          </ol>
+                                      </div>
 
-                                        <!-- Warning Box -->
-                                        <table width="100%" cellpadding="0" cellspacing="0" style="background-color: #fff9e6; border-left: 4px solid #ffc107; border-radius: 5px; margin: 25px 0;">
-                                            <tr>
-                                                <td style="padding: 15px;">
-                                                    <p style="margin: 0; color: #856404; font-size: 13px; line-height: 1.6;">
-                                                        ⚠️ <strong>Perhatian:</strong> Pastikan semua asset tercatat dengan benar dan lengkap. 
-                                                        Segera hubungi tim Asset Management jika ada kendala atau pertanyaan.
-                                                    </p>
-                                                </td>
-                                            </tr>
-                                        </table>
+                                      <!-- Warning Box -->
+                                      <table width="100%" cellpadding="0" cellspacing="0" style="background-color: #fff9e6; border-left: 4px solid #ffc107; margin: 25px 0;">
+                                          <tr>
+                                              <td style="padding: 15px;">
+                                                  <p style="margin: 0; color: #856404; font-size: 13px; line-height: 1.6;">
+                                                      ⚠️ <strong>Perhatian:</strong> Pastikan semua asset tercatat dengan benar dan lengkap. 
+                                                      Segera hubungi tim Asset Management jika ada kendala atau pertanyaan.
+                                                  </p>
+                                              </td>
+                                          </tr>
+                                      </table>
 
-                                        <!-- CTA Button -->
-                                        <table width="100%" cellpadding="0" cellspacing="0" style="margin: 30px 0;">
-                                            <tr>
-                                                <td align="center">
-                                                    <a href="https://aset.pinusmerahabadi.co.id" style="display: inline-block; background: linear-gradient(135deg, #c0392b 0%, #e74c3c 100%); color: #ffffff; text-decoration: none; padding: 15px 40px; border-radius: 50px; font-weight: 600; font-size: 15px; box-shadow: 0 4px 10px rgba(192, 57, 43, 0.3);">
-                                                        🚀 Akses Web Sekarang
-                                                    </a>
-                                                </td>
-                                            </tr>
-                                        </table>
+                                      <!-- CTA Button -->
+                                      <table width="100%" cellpadding="0" cellspacing="0" style="margin: 30px 0;">
+                                          <tr>
+                                              <td align="center">
+                                                  <!--[if mso]>
+                                                  <v:roundrect xmlns:v="urn:schemas-microsoft-com:vml" xmlns:w="urn:schemas-microsoft-com:office:word" href="https://aset.pinusmerahabadi.co.id" style="height:50px;v-text-anchor:middle;width:250px;" arcsize="50%" strokecolor="#c0392b" fillcolor="#c0392b">
+                                                      <w:anchorlock/>
+                                                      <center style="color:#ffffff;font-family:sans-serif;font-size:15px;font-weight:600;">🚀 Akses Web Sekarang</center>
+                                                  </v:roundrect>
+                                                  <![endif]-->
+                                                  <!--[if !mso]><!-->
+                                                  <a href="https://aset.pinusmerahabadi.co.id" style="display: inline-block; background-color: #c0392b; color: #ffffff; text-decoration: none; padding: 15px 40px; border-radius: 50px; font-weight: 600; font-size: 15px; mso-hide: all;">
+                                                      🚀 Akses Web Sekarang
+                                                  </a>
+                                                  <!--<![endif]-->
+                                              </td>
+                                          </tr>
+                                      </table>
 
-                                        <!-- Closing -->
-                                        <p style="margin: 30px 0 10px 0; color: #555555; font-size: 14px; line-height: 1.6;">
-                                            Terima kasih atas perhatian dan kerjasamanya.
-                                        </p>
-                                        <p style="margin: 0; color: #555555; font-size: 14px; line-height: 1.6;">
-                                            Hormat kami,<br>
-                                            <strong style="color: #333333;">Tim Asset</strong><br>
-                                            <span style="color: #999999; font-size: 13px;">PT. Pinus Merah Abadi</span>
-                                        </p>
+                                      <!-- Closing -->
+                                      <p style="margin: 30px 0 10px 0; color: #555555; font-size: 14px; line-height: 1.6;">
+                                          Terima kasih atas perhatian dan kerjasamanya.
+                                      </p>
+                                      <p style="margin: 0; color: #555555; font-size: 14px; line-height: 1.6;">
+                                          Hormat kami,<br>
+                                          <strong style="color: #333333;">Tim Asset</strong><br>
+                                          <span style="color: #999999; font-size: 13px;">PT. Pinus Merah Abadi</span>
+                                      </p>
 
-                                    </td>
-                                </tr>
+                                  </td>
+                              </tr>
 
-                                <!-- Footer -->
-                                <tr>
-                                    <td style="background-color: #f8f9fa; padding: 25px 30px; border-top: 1px solid #e0e0e0;">
-                                        <table width="100%" cellpadding="0" cellspacing="0">
-                                            <tr>
-                                                <td style="text-align: center;">
-                                                    <p style="margin: 0 0 10px 0; color: #999999; font-size: 12px;">
-                                                        Email ini dikirim secara otomatis oleh sistem. Mohon tidak membalas email ini.
-                                                    </p>
-                                                    <p style="margin: 0; color: #999999; font-size: 12px;">
-                                                        Untuk informasi lebih lanjut hubungi: <a href="mailto:pmaho_asset1@pinusmerahabadi.co.id" style="color: #c0392b; text-decoration: none;">pmaho_asset1@pinusmerahabadi.co.id</a>
-                                                    </p>
-                                                    <p style="margin: 15px 0 0 0; color: #cccccc; font-size: 11px;">
-                                                        © 2026 Asset Management PMA
-                                                    </p>
-                                                </td>
-                                            </tr>
-                                        </table>
-                                    </td>
-                                </tr>
+                              <!-- Footer -->
+                              <tr>
+                                  <td style="background-color: #f8f9fa; padding: 25px 30px; border-top: 1px solid #e0e0e0;">
+                                      <table width="100%" cellpadding="0" cellspacing="0">
+                                          <tr>
+                                              <td style="text-align: center;">
+                                                  <p style="margin: 0 0 10px 0; color: #999999; font-size: 12px;">
+                                                      Email ini dikirim secara otomatis oleh sistem. Mohon tidak membalas email ini.
+                                                  </p>
+                                                  <p style="margin: 0; color: #999999; font-size: 12px;">
+                                                      Untuk informasi lebih lanjut hubungi: <a href="mailto:pmaho_asset1@pinusmerahabadi.co.id" style="color: #c0392b; text-decoration: none;">pmaho_asset1@pinusmerahabadi.co.id</a>
+                                                  </p>
+                                                  <p style="margin: 15px 0 0 0; color: #cccccc; font-size: 11px;">
+                                                      © 2026 Asset Management PMA
+                                                  </p>
+                                              </td>
+                                          </tr>
+                                      </table>
+                                  </td>
+                              </tr>
 
-                            </table>
-                        </td>
-                    </tr>
-                </table>
-            </body>
+                          </table>
+                      </td>
+                  </tr>
+              </table>
+          </body>
           `
         }
         const sendEmail = await wrapMail.wrapedSendMail(mailOptions)
