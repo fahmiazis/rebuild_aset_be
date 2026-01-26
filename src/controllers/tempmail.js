@@ -3816,6 +3816,8 @@ module.exports = {
 
         const periodeOpname = moment(finalClosing.periode).format('MMMM YYYY').toUpperCase()
 
+        const deadlineOpname = `${finalClosing.end} ${moment(finalClosing.periode).add(1, 'month').format('MMMM, YYYY')}`
+
         const mailOptions = {
           from: 'noreply_aset@pinusmerahabadi.co.id',
           replyTo: 'noreply_aset@pinusmerahabadi.co.id',
@@ -3824,7 +3826,7 @@ module.exports = {
           // to: 'neng_rina@pinusmerahabadi.co.id',
           // cc: 'pmaho_asset1@pinusmerahabadi.co.id, fahmi_aziz@pinusmerahabadi.co.id, noreplyofr@gmail.com',
           // to: 'noreplyofr@gmail.com',
-          // cc: 'fahmi_aziz@pinusmerahabadi.co.id, fahmiazis797@gmail.com, pmaho_asset1@pinusmerahabadi.co.id, pmaho_asset2@pinusmerahabadi.co.id',
+          // cc: 'fahmi_aziz@pinusmerahabadi.co.id, fahmiazis797@gmail.com',
           subject: `REMINDER OPNAME ASSET ${periodeOpname}`,
           html: `
           <head>
@@ -3885,7 +3887,7 @@ module.exports = {
                                                       </tr>
                                                       <tr>
                                                           <td style="color: #666666; font-size: 14px;">Deadline Pengajuan:</td>
-                                                          <td style="color: #c0392b; font-size: 14px; font-weight: 600;">${finalClosing.end} ${moment(finalClosing.periode).add(1, 'month').format('MMMM, YYYY')}</td>
+                                                          <td style="color: #c0392b; font-size: 14px; font-weight: 600;">${deadlineOpname}}</td>
                                                       </tr>
                                                   </table>
                                               </td>
