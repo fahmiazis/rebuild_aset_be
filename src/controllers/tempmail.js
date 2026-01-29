@@ -321,7 +321,7 @@ module.exports = {
             }
             if (temp.length > 0) {
               let noLevel = null
-              const cek1 = (parseInt(findTrans.status_form) === 1 && jenis === 'disposal')
+              const cek1 = (parseInt(findTrans.status_form) === 1 && jenis === 'disposal') || (parseInt(findTrans.status_form) === 9 && jenis === 'pengadaan')
               const cek2 = (parseInt(findTrans.status_form) === 1 || parseInt(findTrans.status_form) === 9 || (parseInt(findTrans.status_form) === 4 && jenis === 'mutasi'))
               const cek3 = (parseInt(findTrans.status_form) === 26 && jenis === 'disposal')
               const cekEksSell = (parseInt(findTrans.status_form) === 4 && jenis === 'disposal' && findTrans.nilai_jual !== '0')

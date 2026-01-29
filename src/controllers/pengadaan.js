@@ -1967,7 +1967,7 @@ module.exports = {
       return response(res, error.message, {}, 500, false)
     }
   },
-  approveIo: async (req, res) => {
+  approveIoOld: async (req, res) => {
     try {
       const level = req.user.level
       // const name = req.user.name
@@ -2179,6 +2179,175 @@ module.exports = {
         }
       } else {
         return response(res, 'failed approve pengadaan', {}, 404, false)
+      }
+    } catch (error) {
+      return response(res, error.message, {}, 500, false)
+    }
+  },
+  approveIo: async (req, res) => {
+    try {
+      const level = req.user.level
+      const name = req.user.fullname
+      const { no, indexApp } = req.body
+
+      const findIo = await pengadaan.findAll({
+        where: {
+          no_pengadaan: no
+        }
+      })
+
+      if (findIo.length > 0) {
+        const findDepo = await depo.findOne({
+          where: {
+            kode_plant: findIo[0].kode_plant
+          }
+        })
+
+        if (findDepo) {
+          const findRole = await role.findOne({
+            where: {
+              nomor: level
+            }
+          })
+
+          if (findRole) {
+            const cekFalse = []
+            const cekTrue = []
+
+            if (indexApp !== undefined && indexApp !== null && indexApp.length > 0) {
+              for (let x = 0; x < indexApp.length; x++) {
+                const findTtd = await ttd.findAll({
+                  where: {
+                    no_doc: no
+                  }
+                })
+
+                if (findTtd.length > 0) {
+                  let hasil = 0
+                  let arr = null
+
+                  if (indexApp !== null) {
+                    const convIndex = (findTtd.length - 1) - parseInt(indexApp[x])
+                    hasil = findTtd[convIndex].id
+                    arr = convIndex
+                  } else {
+                    for (let i = 0; i < findTtd.length; i++) {
+                      if (findRole.name === findTtd[i].jabatan) {
+                        hasil = findTtd[i].id
+                        arr = i
+                      }
+                    }
+                  }
+
+                  if (hasil !== 0) {
+                    if (arr !== findTtd.length - 1 && (findTtd[arr + 1].status !== null || findTtd[arr + 1].status === 1 || findTtd[arr + 1].status === 0)) {
+                      cekFalse.push('Anda tidak memiliki akses lagi untuk mengapprove')
+                    } else {
+                      if (arr === 0 || findTtd[arr - 1].status === 1 || findTtd[arr - 1].status === '1') {
+                        const data = {
+                          nama: name,
+                          status: 1,
+                          path: null
+                        }
+
+                        const findApp = await ttd.findByPk(hasil)
+
+                        if (findApp) {
+                          const upttd = await findApp.update(data)
+
+                          if (upttd) {
+                            const findFull = await ttd.findAll({
+                              where: {
+                                [Op.and]: [
+                                  { no_doc: no },
+                                  { status: { [Op.like]: '%1%' } }
+                                ]
+                              }
+                            })
+
+                            if (findTtd.length === findFull.length) {
+                              const temp = []
+
+                              for (let i = 0; i < findIo.length; i++) {
+                                const send = {
+                                  status_form: 3,
+                                  date_fullapp: moment(),
+                                  status_reject: null,
+                                  isreject: null,
+                                  history: `${findIo[i].history}, approved by ${name} at ${moment().format('DD/MM/YYYY h:mm:ss a')}`
+                                }
+
+                                const findRes = await pengadaan.findByPk(findIo[i].id)
+
+                                if (findRes) {
+                                  await findRes.update(send)
+                                  temp.push(1)
+                                }
+                              }
+
+                              if (temp.length) {
+                                cekTrue.push('success approve io')
+                              } else {
+                                cekTrue.push('success approve io')
+                              }
+                            } else {
+                              const temp = []
+
+                              for (let i = 0; i < findIo.length; i++) {
+                                const send = {
+                                  status_reject: null,
+                                  isreject: null,
+                                  history: `${findIo[i].history}, approved by ${name} at ${moment().format('DD/MM/YYYY h:mm:ss a')}`
+                                }
+
+                                const findRes = await pengadaan.findByPk(findIo[i].id)
+
+                                if (findRes) {
+                                  await findRes.update(send)
+                                  temp.push(1)
+                                }
+                              }
+
+                              if (temp.length) {
+                                cekTrue.push('success approve io')
+                              } else {
+                                cekTrue.push('success approve io')
+                              }
+                            }
+                          } else {
+                            cekFalse.push('failed approve io')
+                          }
+                        } else {
+                          cekFalse.push('failed approve io')
+                        }
+                      } else {
+                        cekFalse.push(`${findTtd[arr - 1].jabatan} belum approve atau telah mereject`)
+                      }
+                    }
+                  } else {
+                    cekFalse.push('failed approve io')
+                  }
+                } else {
+                  cekFalse.push('failed approve io')
+                }
+              }
+
+              if (cekFalse.length > 0) {
+                return response(res, 'failed approve io1', { cekFalse }, 404, false)
+              } else if (cekTrue.length > 0) {
+                return response(res, 'success approve io', { findIo })
+              }
+            } else {
+              return response(res, 'failed approve io2', {}, 404, false)
+            }
+          } else {
+            return response(res, 'failed approve io3', {}, 404, false)
+          }
+        } else {
+          return response(res, 'failed approve io4', {}, 404, false)
+        }
+      } else {
+        return response(res, 'failed approve io5', {}, 404, false)
       }
     } catch (error) {
       return response(res, error.message, {}, 500, false)
