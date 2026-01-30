@@ -37,7 +37,14 @@ module.exports = {
         const listRole = results.multi_role.split(',')
         if (level === 1) {
           if (results.user_level === 5 || results.user_level === 9) {
-            const result = await user.findAll({ where: { username: results.username } })
+            const result = await user.findAll({
+              where: {
+                [Op.and]: [
+                  { kode_plant: results.kode_plant },
+                  { username: results.username }
+                ]
+              }
+            })
             if (result.length > 0) {
               return response(res, 'username already use', {}, 404, false)
             } else {
