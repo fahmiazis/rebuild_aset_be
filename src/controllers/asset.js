@@ -1,4 +1,4 @@
-const { asset, assettemp, path, depo, user, sequelize } = require('../models')
+const { asset, asset_stock, assettemp, path, depo, user, sequelize } = require('../models')
 const joi = require('joi')
 const { pagination } = require('../helpers/pagination')
 const response = require('../helpers/response')
@@ -507,12 +507,19 @@ module.exports = {
               [Op.not]: { id: id }
             }
           })
+          const findAset = await asset_stock.findOne({
+            where:
+            {
+              no_asset: results.no_asset
+            }
+          })
           if (result.length > 0) {
             return response(res, 'no asset already use', {}, 400, false)
           } else {
             const result = await asset.findByPk(id)
             if (result) {
               await result.update(results)
+              await findAset.update(results)
               return response(res, 'successfully update asset', { result })
             } else {
               return response(res, 'failed update asset', {}, 404, false)
@@ -521,7 +528,13 @@ module.exports = {
         } else {
           const result = await asset.findByPk(id)
           if (result) {
+            const findAset = await asset_stock.findOne({
+              where: {
+                no_asset: result.no_asset
+              }
+            })
             await result.update(results)
+            await findAset.update(results)
             return response(res, 'successfully update asset1', { result })
           } else {
             return response(res, 'failed update asset', {}, 404, false)
