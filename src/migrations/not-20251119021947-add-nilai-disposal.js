@@ -1,4 +1,4 @@
-'use strict';
+'use strict'
 
 module.exports = {
   up: async (queryInterface, Sequelize) => {
@@ -18,4 +18,4 @@ module.exports = {
     await queryInterface.removeColumn('disposals', 'accum_dep', {})
     await queryInterface.removeColumn('disposals', 'cap_date', {})
   }
-};
+}

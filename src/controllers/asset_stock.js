@@ -136,7 +136,7 @@ module.exports = {
             limit: limit,
             offset: (page - 1) * limit
           })
-          const pageInfo = pagination('/asset/get', req.query, page, limit, result.count)
+          const pageInfo = pagination('/asset-stock/get', req.query, page, limit, result.count)
           if (result) {
             return response(res, 'list asset', { result, pageInfo })
           } else {
@@ -190,7 +190,7 @@ module.exports = {
           limit: limit,
           offset: (page - 1) * limit
         })
-        const pageInfo = pagination('/asset/get', req.query, page, limit, result.count)
+        const pageInfo = pagination('/asset-stock/get', req.query, page, limit, result.count)
         if (result) {
           return response(res, 'list asset admin', { result, pageInfo, searchValue })
         } else {
@@ -393,7 +393,7 @@ module.exports = {
             offset: (page - 1) * limit,
             distinct: true
           })
-          const pageInfo = pagination('/asset/all', req.query, page, limit, result.count)
+          const pageInfo = pagination('/asset-stock/all', req.query, page, limit, result.count)
           if (result) {
             return response(res, 'list asset', { result, pageInfo, level: level === 9, listData, area })
           } else {
@@ -431,7 +431,7 @@ module.exports = {
             offset: (page - 1) * limit,
             distinct: true
           })
-          const pageInfo = pagination('/asset/all', req.query, page, limit, result.count)
+          const pageInfo = pagination('/asset-stock/all', req.query, page, limit, result.count)
           if (result) {
             return response(res, 'list asset', { result, pageInfo })
           } else {
