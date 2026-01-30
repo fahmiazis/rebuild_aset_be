@@ -1,4 +1,4 @@
-const { stock, asset, clossing, ttd, approve, role, user, path, depo, status_stock, docUser, document, reservoir, sequelize } = require('../models') // eslint-disable-line
+const { asset_stock, stock, asset, clossing, ttd, approve, role, user, path, depo, status_stock, docUser, document, reservoir, sequelize } = require('../models') // eslint-disable-line
 const response = require('../helpers/response')
 const { Op } = require('sequelize')
 const moment = require('moment')
@@ -107,7 +107,7 @@ module.exports = {
         if (findStock && findStock.no_stock !== undefined && findStock.no_stock !== null && findStock.status_form === 1) {
           return response(res, 'Telah melakukan pengajuan untuk periode sekarang', {}, 400, false)
         } else {
-          const result = await asset.findAll({
+          const result = await asset_stock.findAll({
             where: {
               [Op.and]: [
                 partArea === 'all' ? { cost_center: findArea.cost_center } : { cost_center: partArea },
@@ -140,7 +140,7 @@ module.exports = {
             }
           })
           if (result.length > 0) {
-            const findAsset = await asset.findAll({
+            const findAsset = await asset_stock.findAll({
               where: {
                 [Op.and]: [
                   partArea === 'all' ? { cost_center: findArea.cost_center } : { cost_center: partArea },
@@ -164,7 +164,7 @@ module.exports = {
               }
             })
             if (result.length === findAsset.length) {
-              const findPict = await asset.findAll({
+              const findPict = await asset_stock.findAll({
                 where: {
                   [Op.and]: [
                     partArea === 'all' ? { cost_center: findArea.cost_center } : { cost_center: partArea },
@@ -581,7 +581,7 @@ module.exports = {
                 kondisi: null,
                 grouping: null
               }
-              const result = await asset.findOne({
+              const result = await asset_stock.findOne({
                 where: {
                   no_asset: findStock[i].no_asset
                 }
@@ -808,7 +808,7 @@ module.exports = {
           kondisi: null,
           grouping: null
         }
-        const result = await asset.findOne({
+        const result = await asset_stock.findOne({
           where: {
             no_asset: findStock[i].no_asset
           }
@@ -854,7 +854,7 @@ module.exports = {
     try {
       const no = req.params.no
       const id = req.params.id
-      const results = await asset.findOne({
+      const results = await asset_stock.findOne({
         where: {
           no_asset: no
         }
@@ -1046,7 +1046,7 @@ module.exports = {
   cekDokumen: async (req, res) => {
     try {
       const no = req.params.no
-      const results = await asset.findOne({
+      const results = await asset_stock.findOne({
         where: {
           no_asset: no
         }
@@ -1397,7 +1397,7 @@ module.exports = {
                 group: ['stock.no_stock'],
                 distinct: true
               })
-              const findAset = await asset.findOne({
+              const findAset = await asset_stock.findOne({
                 where: {
                   [Op.and]: [
                     { kode_plant: findDepo[i].kode_plant },
@@ -1484,7 +1484,7 @@ module.exports = {
             group: ['stock.no_stock'],
             distinct: true
           })
-          const findAset = await asset.findAll({
+          const findAset = await asset_stock.findAll({
             where: {
               [Op.and]: [
                 { [Op.not]: { grouping: null } }
@@ -1577,7 +1577,7 @@ module.exports = {
       } else {
         const findId = await stock.findByPk(id)
         if (results.no_asset && findId.status_doc !== 1) {
-          // const result = await asset.findAll({
+          // const result = await asset_stock.findAll({
           //   where:
           //     {
           //       no_asset: results.no_asset,
@@ -1587,7 +1587,7 @@ module.exports = {
           // if (result.length > 0) {
           //   return response(res, 'no asset already use', {}, 400, false)
           // } else {
-          // const result = await asset.findByPk(id)
+          // const result = await asset_stock.findByPk(id)
           const result = await stock.findByPk(id)
           if (result) {
             await result.update(results)
@@ -2062,7 +2062,7 @@ module.exports = {
         // const photo = fs.readFileSync(filePath)
         // const stat = await exiftool.readMetaData(filePath)
         // const stat = await exiftool.read(filePath)
-        const findAsset = await asset.findOne({
+        const findAsset = await asset_stock.findOne({
           where: {
             no_asset: no
           }
@@ -2422,7 +2422,7 @@ module.exports = {
         const cek = []
         for (let i = 0; i < findStock.length; i++) {
           const find = await stock.findByPk(findStock[i].id)
-          const findAset = await asset.findOne({
+          const findAset = await asset_stock.findOne({
             where: {
               no_asset: findStock[i].no_asset
             }
@@ -3032,7 +3032,7 @@ module.exports = {
               lokasi: dataAsset[11],
               keterangan: dataAsset[12]
             }
-            const cekAsset = await asset.findOne({
+            const cekAsset = await asset_stock.findOne({
               where: {
                 no_asset: `00${dataAsset[2]}`
               }
