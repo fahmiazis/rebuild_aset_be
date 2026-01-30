@@ -45,7 +45,13 @@ module.exports = {
                 where: {
                   [Op.and]: [
                     { kode_plant: results.kode_plant },
-                    { user_level: results.user_level }
+                    { user_level: results.user_level },
+                    {
+                      [Op.or]: [
+                        { status: { [Op.ne]: 'inactive' } },
+                        { status: { [Op.is]: null } }
+                      ]
+                    }
                   ]
                 }
               })
@@ -610,7 +616,11 @@ module.exports = {
                   if (parseInt(dataUpdate.user_level) === 5 || parseInt(dataUpdate.user_level) === 9) {
                     const findUser = await user.findOne({
                       where: {
-                        kode_plant: dataUser[3]
+                        kode_plant: dataUser[3],
+                        [Op.or]: [
+                          { status: { [Op.ne]: 'inactive' } },
+                          { status: { [Op.is]: null } }
+                        ]
                       }
                     })
                     if (findUser) {

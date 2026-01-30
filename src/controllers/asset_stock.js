@@ -279,7 +279,11 @@ module.exports = {
 
       const detailUser = await user.findOne({
         where: {
-          id: id
+          id: id,
+          [Op.or]: [
+            { status: { [Op.ne]: 'inactive' } },
+            { status: { [Op.is]: null } }
+          ]
         }
       })
 

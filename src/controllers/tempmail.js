@@ -236,7 +236,11 @@ module.exports = {
               if (findLevel && findLevel.type === 'area') {
                 const findDataUser = await user.findAll({
                   where: {
-                    user_level: findLevel.nomor
+                    user_level: findLevel.nomor,
+                    [Op.or]: [
+                      { status: { [Op.ne]: 'inactive' } },
+                      { status: { [Op.is]: null } }
+                    ]
                   },
                   include: [
                     {
@@ -304,7 +308,11 @@ module.exports = {
               } else if (findLevel && findLevel.type !== 'area') {
                 const findDraftUser = await user.findOne({
                   where: {
-                    user_level: findLevel.nomor
+                    user_level: findLevel.nomor,
+                    [Op.or]: [
+                      { status: { [Op.ne]: 'inactive' } },
+                      { status: { [Op.is]: null } }
+                    ]
                   },
                   include: [
                     {
@@ -345,7 +353,11 @@ module.exports = {
               if (noLevel.type === 'area') {
                 const findDataUser = await user.findAll({
                   where: {
-                    user_level: noLevel.nomor
+                    user_level: noLevel.nomor,
+                    [Op.or]: [
+                      { status: { [Op.ne]: 'inactive' } },
+                      { status: { [Op.is]: null } }
+                    ]
                   },
                   include: [
                     {
@@ -403,7 +415,11 @@ module.exports = {
               } else {
                 const findUser = await user.findOne({
                   where: {
-                    user_level: noLevel.nomor
+                    user_level: noLevel.nomor,
+                    [Op.or]: [
+                      { status: { [Op.ne]: 'inactive' } },
+                      { status: { [Op.is]: null } }
+                    ]
                   },
                   include: [
                     {
@@ -469,7 +485,11 @@ module.exports = {
                     if (findLevel && findLevel.type === 'area') {
                       const findDataUser = await user.findAll({
                         where: {
-                          user_level: findLevel.nomor
+                          user_level: findLevel.nomor,
+                          [Op.or]: [
+                            { status: { [Op.ne]: 'inactive' } },
+                            { status: { [Op.is]: null } }
+                          ]
                         },
                         include: [
                           {
@@ -530,7 +550,11 @@ module.exports = {
                     } else if (findLevel && findLevel.type !== 'area') {
                       const findDraftUser = await user.findOne({
                         where: {
-                          user_level: findLevel.nomor
+                          user_level: findLevel.nomor,
+                          [Op.or]: [
+                            { status: { [Op.ne]: 'inactive' } },
+                            { status: { [Op.is]: null } }
+                          ]
                         },
                         include: [
                           {
@@ -561,7 +585,11 @@ module.exports = {
                   if (findLevel && findLevel.type === 'area') {
                     const findDataUser = await user.findAll({
                       where: {
-                        user_level: findLevel.nomor
+                        user_level: findLevel.nomor,
+                        [Op.or]: [
+                          { status: { [Op.ne]: 'inactive' } },
+                          { status: { [Op.is]: null } }
+                        ]
                       },
                       include: [
                         {
@@ -622,7 +650,11 @@ module.exports = {
                   } else if (findLevel && findLevel.type !== 'area') {
                     const findDraftUser = await user.findOne({
                       where: {
-                        user_level: findLevel.nomor
+                        user_level: findLevel.nomor,
+                        [Op.or]: [
+                          { status: { [Op.ne]: 'inactive' } },
+                          { status: { [Op.is]: null } }
+                        ]
                       },
                       include: [
                         {
@@ -693,7 +725,11 @@ module.exports = {
                 if (noLevel.type === 'area') {
                   const findDataUser = await user.findAll({
                     where: {
-                      user_level: noLevel.nomor
+                      user_level: noLevel.nomor,
+                      [Op.or]: [
+                        { status: { [Op.ne]: 'inactive' } },
+                        { status: { [Op.is]: null } }
+                      ]
                     },
                     include: [
                       {
@@ -797,7 +833,11 @@ module.exports = {
                 } else {
                   const findUser = await user.findOne({
                     where: {
-                      user_level: noLevel.nomor
+                      user_level: noLevel.nomor,
+                      [Op.or]: [
+                        { status: { [Op.ne]: 'inactive' } },
+                        { status: { [Op.is]: null } }
+                      ]
                     },
                     include: [
                       {
@@ -858,7 +898,11 @@ module.exports = {
                   if (findLevel && findLevel.type === 'area') {
                     const findDataUser = await user.findAll({
                       where: {
-                        user_level: findLevel.nomor
+                        user_level: findLevel.nomor,
+                        [Op.or]: [
+                          { status: { [Op.ne]: 'inactive' } },
+                          { status: { [Op.is]: null } }
+                        ]
                       },
                       include: [
                         {
@@ -919,7 +963,11 @@ module.exports = {
                   } else if (findLevel && findLevel.type !== 'area') {
                     const findDraftUser = await user.findOne({
                       where: {
-                        user_level: findLevel.nomor
+                        user_level: findLevel.nomor,
+                        [Op.or]: [
+                          { status: { [Op.ne]: 'inactive' } },
+                          { status: { [Op.is]: null } }
+                        ]
                       },
                       include: [
                         {
@@ -955,7 +1003,11 @@ module.exports = {
                 if (noLevel.type === 'area') {
                   const findDataUser = await user.findAll({
                     where: {
-                      user_level: noLevel.nomor
+                      user_level: noLevel.nomor,
+                      [Op.or]: [
+                        { status: { [Op.ne]: 'inactive' } },
+                        { status: { [Op.is]: null } }
+                      ]
                     },
                     include: [
                       {
@@ -1037,7 +1089,11 @@ module.exports = {
                 } else {
                   const findUser = await user.findOne({
                     where: {
-                      user_level: noLevel.nomor
+                      user_level: noLevel.nomor,
+                      [Op.or]: [
+                        { status: { [Op.ne]: 'inactive' } },
+                        { status: { [Op.is]: null } }
+                      ]
                     },
                     include: [
                       {
@@ -1065,7 +1121,11 @@ module.exports = {
                 if (findLevel && findLevel.type === 'area') {
                   const findDataUser = await user.findAll({
                     where: {
-                      user_level: findLevel.nomor
+                      user_level: findLevel.nomor,
+                      [Op.or]: [
+                        { status: { [Op.ne]: 'inactive' } },
+                        { status: { [Op.is]: null } }
+                      ]
                     },
                     include: [
                       {
@@ -1126,7 +1186,11 @@ module.exports = {
                 } else if (findLevel && findLevel.type !== 'area') {
                   const findDraftUser = await user.findOne({
                     where: {
-                      user_level: findLevel.nomor
+                      user_level: findLevel.nomor,
+                      [Op.or]: [
+                        { status: { [Op.ne]: 'inactive' } },
+                        { status: { [Op.is]: null } }
+                      ]
                     },
                     include: [
                       {
@@ -1161,7 +1225,11 @@ module.exports = {
                 if (noLevel.type === 'area') {
                   const findDataUser = await user.findAll({
                     where: {
-                      user_level: noLevel.nomor
+                      user_level: noLevel.nomor,
+                      [Op.or]: [
+                        { status: { [Op.ne]: 'inactive' } },
+                        { status: { [Op.is]: null } }
+                      ]
                     },
                     include: [
                       {
@@ -1219,7 +1287,11 @@ module.exports = {
                 } else {
                   const findUser = await user.findOne({
                     where: {
-                      user_level: noLevel.nomor
+                      user_level: noLevel.nomor,
+                      [Op.or]: [
+                        { status: { [Op.ne]: 'inactive' } },
+                        { status: { [Op.is]: null } }
+                      ]
                     },
                     include: [
                       {
@@ -1278,7 +1350,11 @@ module.exports = {
                   if (findLevel && findLevel.type === 'area') {
                     const findDataUser = await user.findAll({
                       where: {
-                        user_level: findLevel.nomor
+                        user_level: findLevel.nomor,
+                        [Op.or]: [
+                          { status: { [Op.ne]: 'inactive' } },
+                          { status: { [Op.is]: null } }
+                        ]
                       },
                       include: [
                         {
@@ -1339,7 +1415,11 @@ module.exports = {
                   } else if (findLevel && findLevel.type !== 'area') {
                     const findDraftUser = await user.findOne({
                       where: {
-                        user_level: findLevel.nomor
+                        user_level: findLevel.nomor,
+                        [Op.or]: [
+                          { status: { [Op.ne]: 'inactive' } },
+                          { status: { [Op.is]: null } }
+                        ]
                       },
                       include: [
                         {
@@ -1375,7 +1455,11 @@ module.exports = {
                 if (noLevel.type === 'area') {
                   const findDataUser = await user.findAll({
                     where: {
-                      user_level: noLevel.nomor
+                      user_level: noLevel.nomor,
+                      [Op.or]: [
+                        { status: { [Op.ne]: 'inactive' } },
+                        { status: { [Op.is]: null } }
+                      ]
                     },
                     include: [
                       {
@@ -1455,7 +1539,11 @@ module.exports = {
                 } else {
                   const findUser = await user.findOne({
                     where: {
-                      user_level: noLevel.nomor
+                      user_level: noLevel.nomor,
+                      [Op.or]: [
+                        { status: { [Op.ne]: 'inactive' } },
+                        { status: { [Op.is]: null } }
+                      ]
                     },
                     include: [
                       {
@@ -1486,7 +1574,11 @@ module.exports = {
                 if (findLevel && findLevel.type === 'area') {
                   const findDataUser = await user.findAll({
                     where: {
-                      user_level: findLevel.nomor
+                      user_level: findLevel.nomor,
+                      [Op.or]: [
+                        { status: { [Op.ne]: 'inactive' } },
+                        { status: { [Op.is]: null } }
+                      ]
                     },
                     include: [
                       {
@@ -1552,7 +1644,11 @@ module.exports = {
                 } else if (findLevel && findLevel.type !== 'area') {
                   const findDraftUser = await user.findOne({
                     where: {
-                      user_level: findLevel.nomor
+                      user_level: findLevel.nomor,
+                      [Op.or]: [
+                        { status: { [Op.ne]: 'inactive' } },
+                        { status: { [Op.is]: null } }
+                      ]
                     },
                     include: [
                       {
@@ -1582,7 +1678,11 @@ module.exports = {
                 if (noLevel.type === 'area') {
                   const findDataUser = await user.findAll({
                     where: {
-                      user_level: noLevel.nomor
+                      user_level: noLevel.nomor,
+                      [Op.or]: [
+                        { status: { [Op.ne]: 'inactive' } },
+                        { status: { [Op.is]: null } }
+                      ]
                     },
                     include: [
                       {
@@ -1653,6 +1753,10 @@ module.exports = {
                     where: {
                       [Op.and]: [
                         jenis === 'user' ? { id: findTrans.id } : { user_level: noLevel.nomor }
+                      ],
+                      [Op.or]: [
+                        { status: { [Op.ne]: 'inactive' } },
+                        { status: { [Op.is]: null } }
                       ]
                     },
                     include: [
@@ -1701,7 +1805,11 @@ module.exports = {
               if (findLevel && findLevel.type === 'area') {
                 const findDataUser = await user.findAll({
                   where: {
-                    user_level: findLevel.nomor
+                    user_level: findLevel.nomor,
+                    [Op.or]: [
+                      { status: { [Op.ne]: 'inactive' } },
+                      { status: { [Op.is]: null } }
+                    ]
                   },
                   include: [
                     {
@@ -1762,7 +1870,11 @@ module.exports = {
               } else if (findLevel && findLevel.type !== 'area') {
                 const findDraftUser = await user.findOne({
                   where: {
-                    user_level: findLevel.nomor
+                    user_level: findLevel.nomor,
+                    [Op.or]: [
+                      { status: { [Op.ne]: 'inactive' } },
+                      { status: { [Op.is]: null } }
+                    ]
                   },
                   include: [
                     {
@@ -1792,7 +1904,11 @@ module.exports = {
               if (noLevel.type === 'area') {
                 const findDataUser = await user.findAll({
                   where: {
-                    user_level: noLevel.nomor
+                    user_level: noLevel.nomor,
+                    [Op.or]: [
+                      { status: { [Op.ne]: 'inactive' } },
+                      { status: { [Op.is]: null } }
+                    ]
                   },
                   include: [
                     {
@@ -1850,7 +1966,11 @@ module.exports = {
               } else {
                 const findUser = await user.findOne({
                   where: {
-                    user_level: noLevel.nomor
+                    user_level: noLevel.nomor,
+                    [Op.or]: [
+                      { status: { [Op.ne]: 'inactive' } },
+                      { status: { [Op.is]: null } }
+                    ]
                   },
                   include: [
                     {
@@ -1903,7 +2023,11 @@ module.exports = {
                 if (findLevel && findLevel.type === 'area') {
                   const findDataUser = await user.findAll({
                     where: {
-                      user_level: findLevel.nomor
+                      user_level: findLevel.nomor,
+                      [Op.or]: [
+                        { status: { [Op.ne]: 'inactive' } },
+                        { status: { [Op.is]: null } }
+                      ]
                     },
                     include: [
                       {
@@ -1964,7 +2088,11 @@ module.exports = {
                 } else if (findLevel && findLevel.type !== 'area') {
                   const findDraftUser = await user.findOne({
                     where: {
-                      user_level: findLevel.nomor
+                      user_level: findLevel.nomor,
+                      [Op.or]: [
+                        { status: { [Op.ne]: 'inactive' } },
+                        { status: { [Op.is]: null } }
+                      ]
                     },
                     include: [
                       {
@@ -1997,7 +2125,11 @@ module.exports = {
                 if (noLevel.type === 'area') {
                   const findDataUser = await user.findAll({
                     where: {
-                      user_level: noLevel.nomor
+                      user_level: noLevel.nomor,
+                      [Op.or]: [
+                        { status: { [Op.ne]: 'inactive' } },
+                        { status: { [Op.is]: null } }
+                      ]
                     },
                     include: [
                       {
@@ -2057,7 +2189,11 @@ module.exports = {
                 } else {
                   const findUser = await user.findOne({
                     where: {
-                      user_level: noLevel.nomor
+                      user_level: noLevel.nomor,
+                      [Op.or]: [
+                        { status: { [Op.ne]: 'inactive' } },
+                        { status: { [Op.is]: null } }
+                      ]
                     },
                     include: [
                       {
@@ -2125,7 +2261,11 @@ module.exports = {
 
       const findUserLevel = await user.findOne({
         where: {
-          id: findTrans.id_applicant
+          id: findTrans.id_applicant,
+          [Op.or]: [
+            { status: { [Op.ne]: 'inactive' } },
+            { status: { [Op.is]: null } }
+          ]
         }
       })
 
@@ -2182,7 +2322,11 @@ module.exports = {
             for (let i = 0; i < 1; i++) {
               const findDraftUser = await user.findOne({
                 where: {
-                  id: findTrans.id_applicant
+                  id: findTrans.id_applicant,
+                  [Op.or]: [
+                    { status: { [Op.ne]: 'inactive' } },
+                    { status: { [Op.is]: null } }
+                  ]
                 },
                 include: [
                   {
@@ -2221,7 +2365,11 @@ module.exports = {
               if (noLevel.type === 'area') {
                 const findDataUser = await user.findAll({
                   where: {
-                    user_level: noLevel.nomor
+                    user_level: noLevel.nomor,
+                    [Op.or]: [
+                      { status: { [Op.ne]: 'inactive' } },
+                      { status: { [Op.is]: null } }
+                    ]
                   },
                   include: [
                     {
@@ -2279,7 +2427,11 @@ module.exports = {
               } else {
                 const findUser = await user.findOne({
                   where: {
-                    user_level: noLevel.nomor
+                    user_level: noLevel.nomor,
+                    [Op.or]: [
+                      { status: { [Op.ne]: 'inactive' } },
+                      { status: { [Op.is]: null } }
+                    ]
                   },
                   include: [
                     {
@@ -2345,7 +2497,11 @@ module.exports = {
                     if (findLevel && findLevel.type === 'area') {
                       const findDataUser = await user.findAll({
                         where: {
-                          user_level: findLevel.nomor
+                          user_level: findLevel.nomor,
+                          [Op.or]: [
+                            { status: { [Op.ne]: 'inactive' } },
+                            { status: { [Op.is]: null } }
+                          ]
                         },
                         include: [
                           {
@@ -2406,7 +2562,11 @@ module.exports = {
                     } else if (findLevel && findLevel.type !== 'area') {
                       const findDraftUser = await user.findOne({
                         where: {
-                          user_level: findLevel.nomor
+                          user_level: findLevel.nomor,
+                          [Op.or]: [
+                            { status: { [Op.ne]: 'inactive' } },
+                            { status: { [Op.is]: null } }
+                          ]
                         },
                         include: [
                           {
@@ -2431,7 +2591,11 @@ module.exports = {
                 for (let i = 0; i < 1; i++) {
                   const findDraftUser = await user.findOne({
                     where: {
-                      id: findTrans.id_applicant
+                      id: findTrans.id_applicant,
+                      [Op.or]: [
+                        { status: { [Op.ne]: 'inactive' } },
+                        { status: { [Op.is]: null } }
+                      ]
                     },
                     include: [
                       {
@@ -2501,7 +2665,11 @@ module.exports = {
                 if (noLevel.type === 'area') {
                   const findDataUser = await user.findAll({
                     where: {
-                      user_level: noLevel.nomor
+                      user_level: noLevel.nomor,
+                      [Op.or]: [
+                        { status: { [Op.ne]: 'inactive' } },
+                        { status: { [Op.is]: null } }
+                      ]
                     },
                     include: [
                       {
@@ -2605,7 +2773,11 @@ module.exports = {
                 } else {
                   const findUser = await user.findOne({
                     where: {
-                      user_level: noLevel.nomor
+                      user_level: noLevel.nomor,
+                      [Op.or]: [
+                        { status: { [Op.ne]: 'inactive' } },
+                        { status: { [Op.is]: null } }
+                      ]
                     },
                     include: [
                       {
@@ -2666,7 +2838,11 @@ module.exports = {
                   if (findLevel && findLevel.type === 'area') {
                     const findDataUser = await user.findAll({
                       where: {
-                        user_level: findLevel.nomor
+                        user_level: findLevel.nomor,
+                        [Op.or]: [
+                          { status: { [Op.ne]: 'inactive' } },
+                          { status: { [Op.is]: null } }
+                        ]
                       },
                       include: [
                         {
@@ -2727,7 +2903,11 @@ module.exports = {
                   } else if (findLevel && findLevel.type !== 'area') {
                     const findDraftUser = await user.findOne({
                       where: {
-                        user_level: findLevel.nomor
+                        user_level: findLevel.nomor,
+                        [Op.or]: [
+                          { status: { [Op.ne]: 'inactive' } },
+                          { status: { [Op.is]: null } }
+                        ]
                       },
                       include: [
                         {
@@ -2763,7 +2943,11 @@ module.exports = {
                 if (noLevel.type === 'area') {
                   const findDataUser = await user.findAll({
                     where: {
-                      user_level: noLevel.nomor
+                      user_level: noLevel.nomor,
+                      [Op.or]: [
+                        { status: { [Op.ne]: 'inactive' } },
+                        { status: { [Op.is]: null } }
+                      ]
                     },
                     include: [
                       {
@@ -2845,7 +3029,11 @@ module.exports = {
                 } else {
                   const findUser = await user.findOne({
                     where: {
-                      user_level: noLevel.nomor
+                      user_level: noLevel.nomor,
+                      [Op.or]: [
+                        { status: { [Op.ne]: 'inactive' } },
+                        { status: { [Op.is]: null } }
+                      ]
                     },
                     include: [
                       {
@@ -2867,7 +3055,11 @@ module.exports = {
               for (let i = 0; i < 1; i++) {
                 const findDraftUser = await user.findOne({
                   where: {
-                    id: findTrans.id_applicant
+                    id: findTrans.id_applicant,
+                    [Op.or]: [
+                      { status: { [Op.ne]: 'inactive' } },
+                      { status: { [Op.is]: null } }
+                    ]
                   },
                   include: [
                     {
@@ -2901,7 +3093,11 @@ module.exports = {
                 if (noLevel.type === 'area') {
                   const findDataUser = await user.findAll({
                     where: {
-                      user_level: noLevel.nomor
+                      user_level: noLevel.nomor,
+                      [Op.or]: [
+                        { status: { [Op.ne]: 'inactive' } },
+                        { status: { [Op.is]: null } }
+                      ]
                     },
                     include: [
                       {
@@ -2959,7 +3155,11 @@ module.exports = {
                 } else {
                   const findUser = await user.findOne({
                     where: {
-                      user_level: noLevel.nomor
+                      user_level: noLevel.nomor,
+                      [Op.or]: [
+                        { status: { [Op.ne]: 'inactive' } },
+                        { status: { [Op.is]: null } }
+                      ]
                     },
                     include: [
                       {
@@ -3018,7 +3218,11 @@ module.exports = {
                   if (findLevel && findLevel.type === 'area') {
                     const findDataUser = await user.findAll({
                       where: {
-                        user_level: findLevel.nomor
+                        user_level: findLevel.nomor,
+                        [Op.or]: [
+                          { status: { [Op.ne]: 'inactive' } },
+                          { status: { [Op.is]: null } }
+                        ]
                       },
                       include: [
                         {
@@ -3079,7 +3283,11 @@ module.exports = {
                   } else if (findLevel && findLevel.type !== 'area') {
                     const findDraftUser = await user.findOne({
                       where: {
-                        user_level: findLevel.nomor
+                        user_level: findLevel.nomor,
+                        [Op.or]: [
+                          { status: { [Op.ne]: 'inactive' } },
+                          { status: { [Op.is]: null } }
+                        ]
                       },
                       include: [
                         {
@@ -3115,7 +3323,11 @@ module.exports = {
                 if (noLevel.type === 'area') {
                   const findDataUser = await user.findAll({
                     where: {
-                      user_level: noLevel.nomor
+                      user_level: noLevel.nomor,
+                      [Op.or]: [
+                        { status: { [Op.ne]: 'inactive' } },
+                        { status: { [Op.is]: null } }
+                      ]
                     },
                     include: [
                       {
@@ -3195,7 +3407,11 @@ module.exports = {
                 } else {
                   const findUser = await user.findOne({
                     where: {
-                      user_level: noLevel.nomor
+                      user_level: noLevel.nomor,
+                      [Op.or]: [
+                        { status: { [Op.ne]: 'inactive' } },
+                        { status: { [Op.is]: null } }
+                      ]
                     },
                     include: [
                       {
@@ -3218,7 +3434,11 @@ module.exports = {
               for (let i = 0; i < 1; i++) {
                 const findDraftUser = await user.findOne({
                   where: {
-                    id: findTrans.id_applicant
+                    id: findTrans.id_applicant,
+                    [Op.or]: [
+                      { status: { [Op.ne]: 'inactive' } },
+                      { status: { [Op.is]: null } }
+                    ]
                   },
                   include: [
                     {
@@ -3247,7 +3467,11 @@ module.exports = {
                 if (noLevel.type === 'area') {
                   const findDataUser = await user.findAll({
                     where: {
-                      user_level: noLevel.nomor
+                      user_level: noLevel.nomor,
+                      [Op.or]: [
+                        { status: { [Op.ne]: 'inactive' } },
+                        { status: { [Op.is]: null } }
+                      ]
                     },
                     include: [
                       {
@@ -3318,6 +3542,10 @@ module.exports = {
                     where: {
                       [Op.and]: [
                         jenis === 'user' ? { id: findTrans.id } : { user_level: noLevel.nomor }
+                      ],
+                      [Op.or]: [
+                        { status: { [Op.ne]: 'inactive' } },
+                        { status: { [Op.is]: null } }
                       ]
                     },
                     include: [
@@ -3358,7 +3586,11 @@ module.exports = {
             for (let i = 0; i < 1; i++) {
               const findDraftUser = await user.findOne({
                 where: {
-                  id: findTrans.id_applicant
+                  id: findTrans.id_applicant,
+                  [Op.or]: [
+                    { status: { [Op.ne]: 'inactive' } },
+                    { status: { [Op.is]: null } }
+                  ]
                 },
                 include: [
                   {
@@ -3387,7 +3619,11 @@ module.exports = {
               if (noLevel.type === 'area') {
                 const findDataUser = await user.findAll({
                   where: {
-                    user_level: noLevel.nomor
+                    user_level: noLevel.nomor,
+                    [Op.or]: [
+                      { status: { [Op.ne]: 'inactive' } },
+                      { status: { [Op.is]: null } }
+                    ]
                   },
                   include: [
                     {
@@ -3445,7 +3681,11 @@ module.exports = {
               } else {
                 const findUser = await user.findOne({
                   where: {
-                    user_level: noLevel.nomor
+                    user_level: noLevel.nomor,
+                    [Op.or]: [
+                      { status: { [Op.ne]: 'inactive' } },
+                      { status: { [Op.is]: null } }
+                    ]
                   },
                   include: [
                     {
@@ -3498,7 +3738,11 @@ module.exports = {
                 if (findLevel && findLevel.type === 'area') {
                   const findDataUser = await user.findAll({
                     where: {
-                      user_level: findLevel.nomor
+                      user_level: findLevel.nomor,
+                      [Op.or]: [
+                        { status: { [Op.ne]: 'inactive' } },
+                        { status: { [Op.is]: null } }
+                      ]
                     },
                     include: [
                       {
@@ -3559,7 +3803,11 @@ module.exports = {
                 } else if (findLevel && findLevel.type !== 'area') {
                   const findDraftUser = await user.findOne({
                     where: {
-                      user_level: findLevel.nomor
+                      user_level: findLevel.nomor,
+                      [Op.or]: [
+                        { status: { [Op.ne]: 'inactive' } },
+                        { status: { [Op.is]: null } }
+                      ]
                     },
                     include: [
                       {
@@ -3592,7 +3840,11 @@ module.exports = {
                 if (noLevel.type === 'area') {
                   const findDataUser = await user.findAll({
                     where: {
-                      user_level: noLevel.nomor
+                      user_level: noLevel.nomor,
+                      [Op.or]: [
+                        { status: { [Op.ne]: 'inactive' } },
+                        { status: { [Op.is]: null } }
+                      ]
                     },
                     include: [
                       {
@@ -3652,7 +3904,11 @@ module.exports = {
                 } else {
                   const findUser = await user.findOne({
                     where: {
-                      user_level: noLevel.nomor
+                      user_level: noLevel.nomor,
+                      [Op.or]: [
+                        { status: { [Op.ne]: 'inactive' } },
+                        { status: { [Op.is]: null } }
+                      ]
                     },
                     include: [
                       {
@@ -3754,7 +4010,11 @@ module.exports = {
         for (let i = 0; i < findRoleCc.length; i++) {
           const findUser = await user.findOne({
             where: {
-              username: findRoleCc[i].username
+              username: findRoleCc[i].username,
+              [Op.or]: [
+                { status: { [Op.ne]: 'inactive' } },
+                { status: { [Op.is]: null } }
+              ]
             }
           })
           if (findUser) {
