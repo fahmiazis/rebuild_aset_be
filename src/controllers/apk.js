@@ -65,7 +65,7 @@ module.exports = {
       if (result) {
         return response(res, `detail of apk with id ${id}`, { result })
       } else {
-        return response(res, 'fail to get apk', {}, 400, false)
+        return response(res, 'fail to get apk 1', {}, 400, false)
       }
     } catch (error) {
       return response(res, error.message, {}, 500, false)
