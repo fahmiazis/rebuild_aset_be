@@ -30,5 +30,6 @@ route.patch('/export', stock.exportStock)
 route.patch('/insert/img', stock.updateImageStock)
 route.post('/draft-upload', stock.uploadDraftStock)
 route.post('/update-period', stock.updatePeriode)
+route.post('/update-clear', stock.updateClear)
 
 module.exports = route

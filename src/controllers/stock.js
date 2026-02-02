@@ -1,3 +1,4 @@
+/* eslint-disable multiline-ternary */
 const { asset_stock, stock, asset, clossing, ttd, approve, role, user, path, depo, status_stock, docUser, document, reservoir, sequelize } = require('../models') // eslint-disable-line
 const response = require('../helpers/response')
 const { Op } = require('sequelize')
@@ -1499,6 +1500,447 @@ module.exports = {
           } else {
             return response(res, 'failed get data stock', {}, 404, false)
           }
+        }
+      } else {
+        return response(res, 'Buat clossing untuk stock opname terlebih dahulu', {}, 400, false)
+      }
+    } catch (error) {
+      return response(res, error.message, {}, 500, false)
+    }
+  },
+  getStockAllNew: async (req, res) => {
+    try {
+      let { limit, page, search, sort, group, status, time1, time2 } = req.query
+      const kode = req.user.kode
+      const cost = req.user.kode
+      const fullname = req.user.fullname
+      const idUser = req.user.id
+      let searchValue = ''
+      let sortValue = ''
+      const level = req.user.level
+
+      if (typeof search === 'object') {
+        searchValue = Object.values(search)[0]
+      } else {
+        searchValue = search || ''
+      }
+
+      if (typeof sort === 'object') {
+        sortValue = Object.values(sort)[0]
+      } else {
+        sortValue = sort || 'id'
+      }
+
+      if (!limit) {
+        limit = 1000
+      } else {
+        limit = 1000
+      }
+
+      if (!page) {
+        page = 1
+      } else {
+        page = parseInt(page)
+      }
+
+      if (!group) {
+        group = ''
+      }
+
+      const timeVal1 = time1 === 'undefined' ? 'all' : time1
+      const timeVal2 = time2 === 'undefined' ? 'all' : time2
+      const timeV1 = moment(timeVal1)
+      const timeV2 = timeVal1 !== 'all' && timeVal1 === timeVal2 ? moment(timeVal2).add(1, 'd') : moment(timeVal2).add(1, 'd')
+
+      // Check closing
+      const findCloseQuery = `
+      SELECT * FROM clossings WHERE jenis = 'stock'
+    `
+      const findClose = await sequelize.query(findCloseQuery, {
+        type: sequelize.QueryTypes.SELECT
+      })
+
+      // Find user
+      const findUserQuery = `
+      SELECT u.*, r.* 
+      FROM users u
+      LEFT JOIN roles r ON u.user_level = r.nomor
+      WHERE u.id = ?
+    `
+      const findUser = await sequelize.query(findUserQuery, {
+        replacements: [idUser],
+        type: sequelize.QueryTypes.SELECT
+      })
+
+      if (findClose.length > 0 && findUser.length > 0) {
+        // const time = moment().format('L').split('/')
+        // let start = ''
+        // let end = ''
+
+        // if (parseInt(time[1]) >= 1 && parseInt(time[1]) <= findClose[0].end) {
+        //   const next = moment().subtract(1, 'month').format('L').split('/')
+        //   end = `${time[2]}-${time[0]}-${findClose[0].end}`
+        //   start = `${next[2]}-${next[0]}-${findClose[0].start}`
+        // } else {
+        //   const next = moment().add(1, 'month').format('L').split('/')
+        //   start = `${time[2]}-${time[0]}-${findClose[0].start}`
+        //   end = `${next[2]}-${next[0]}-${findClose[0].end}`
+        // }
+
+        if (level === 5 || level === 9) {
+        // Query for level 5 or 9
+          const offset = (page - 1) * limit
+          const timeCondition = timeVal1 === 'all'
+            ? ''
+            : `AND s.tanggalStock >= '${timeV1.format('YYYY-MM-DD')}' AND s.tanggalStock < '${timeV2.format('YYYY-MM-DD')}'`
+
+          const stockQuery = `
+          SELECT 
+            s.id, s.kode_plant, s.area, s.no_asset, s.deskripsi, s.merk, s.satuan, s.unit, 
+            s.kondisi, s.lokasi, s.grouping, s.keterangan, s.no_stock, s.status_app, s.status_doc, 
+            s.status_form, s.tanggalStock, s.status_fisik, s.reason, s.status_reject, s.isreject, 
+            s.menu_rev, s.user_reject, s.history, s.image, s.date_img, s.id_doc, s.user_rev, 
+            s.pic_aset, s.nilai_buku, s.nilai_acquis, s.accum_dep, s.id_applicant, s.periode_stock, 
+            s.start_stock, s.end_stock, s.type_asset, s.createdAt, s.updatedAt
+          FROM stocks s
+          WHERE s.kode_plant = ?
+            AND s.no_stock IS NOT NULL
+            AND s.status_form IS NOT NULL
+            ${timeCondition}
+            AND (
+              s.no_asset LIKE ? OR
+              s.deskripsi LIKE ? OR
+              s.keterangan LIKE ? OR
+              s.merk LIKE ? OR
+              s.satuan LIKE ? OR
+              s.unit LIKE ? OR
+              s.kondisi LIKE ? OR
+              s.lokasi LIKE ? OR
+              s.grouping LIKE ?
+            )
+          GROUP BY s.no_stock
+          ORDER BY s.${sortValue} ASC
+          LIMIT ? OFFSET ?
+        `
+
+          const searchParam = `%${searchValue}%`
+          const plantCode = level === 5 ? kode : cost
+
+          const stockResult = await sequelize.query(stockQuery, {
+            replacements: [
+              plantCode,
+              searchParam, searchParam, searchParam, searchParam,
+              searchParam, searchParam, searchParam, searchParam, searchParam,
+              limit, offset
+            ],
+            type: sequelize.QueryTypes.SELECT
+          })
+
+          // Count query
+          const countQuery = `
+          SELECT COUNT(DISTINCT s.no_stock) as total
+          FROM stocks s
+          WHERE s.kode_plant = ?
+            AND s.no_stock IS NOT NULL
+            AND s.status_form IS NOT NULL
+            ${timeCondition}
+            AND (
+              s.no_asset LIKE ? OR
+              s.deskripsi LIKE ? OR
+              s.keterangan LIKE ? OR
+              s.merk LIKE ? OR
+              s.satuan LIKE ? OR
+              s.unit LIKE ? OR
+              s.kondisi LIKE ? OR
+              s.lokasi LIKE ? OR
+              s.grouping LIKE ?
+            )
+        `
+
+          const countResult = await sequelize.query(countQuery, {
+            replacements: [
+              plantCode,
+              searchParam, searchParam, searchParam, searchParam,
+              searchParam, searchParam, searchParam, searchParam, searchParam
+            ],
+            type: sequelize.QueryTypes.SELECT
+          })
+
+          // Get related data for each stock
+          for (let i = 0; i < stockResult.length; i++) {
+          // Get pict
+            const pictQuery = 'SELECT * FROM paths WHERE no_asset = ?'
+            stockResult[i].pict = await sequelize.query(pictQuery, {
+              replacements: [stockResult[i].no_asset],
+              type: sequelize.QueryTypes.SELECT
+            })
+
+            // Get appForm
+            const ttdQuery = 'SELECT * FROM ttds WHERE no_doc = ? ORDER BY id DESC'
+            stockResult[i].appForm = await sequelize.query(ttdQuery, {
+              replacements: [stockResult[i].no_stock],
+              type: sequelize.QueryTypes.SELECT
+            })
+
+            // Get depo
+            const depoQuery = 'SELECT * FROM depos WHERE kode_plant = ? LIMIT 1'
+            const depoResult = await sequelize.query(depoQuery, {
+              replacements: [stockResult[i].kode_plant],
+              type: sequelize.QueryTypes.SELECT
+            })
+            stockResult[i].depo = depoResult.length > 0 ? depoResult[0] : null
+          }
+
+          const result = {
+            rows: stockResult,
+            count: countResult[0].total
+          }
+
+          const pageInfo = pagination('/stock/get', req.query, page, limit, result.count)
+          return response(res, 'list asset', { result, pageInfo, dataDepo: [], dataAset: [] })
+        } else if (level === 12 || level === 7 || level === 26 || level === 27 || level === 13 || level === 16 || level === 28 || level === 2 || level === 30) {
+        // Query for middle level users
+          const depoConditions = []
+          if (level === 12 || level === 13 || level === 16) depoConditions.push(`d.nama_bm = '${fullname}'`)
+          if (level === 7 || level === 13 || level === 16) depoConditions.push(`d.nama_om = '${fullname}'`)
+          if (level === 2) depoConditions.push(`d.nama_pic_1 = '${fullname}'`)
+          if (level === 28) depoConditions.push(`d.nama_nom = '${fullname}'`)
+          if (level === 27 || level === 30) depoConditions.push(`d.manager_ho = '${fullname}'`)
+          if (level === 26) depoConditions.push(`d.asman_ho = '${fullname}'`)
+
+          const findDepoQuery = `
+          SELECT * FROM depos d
+          WHERE ${depoConditions.join(' OR ')}
+        `
+
+          const findDepo = await sequelize.query(findDepoQuery, {
+            type: sequelize.QueryTypes.SELECT
+          })
+
+          if (findDepo.length > 0) {
+            const kodePlantList = findDepo.map(d => `'${d.kode_plant}'`).join(',')
+            const offset = (page - 1) * limit
+            const timeCondition = timeVal1 === 'all'
+              ? ''
+              : `AND s.tanggalStock >= '${timeV1.format('YYYY-MM-DD')}' AND s.tanggalStock < '${timeV2.format('YYYY-MM-DD')}'`
+
+            const stockQuery = `
+            SELECT 
+              s.id, s.kode_plant, s.area, s.no_asset, s.deskripsi, s.merk, s.satuan, s.unit, 
+              s.kondisi, s.lokasi, s.grouping, s.keterangan, s.no_stock, s.status_app, s.status_doc, 
+              s.status_form, s.tanggalStock, s.status_fisik, s.reason, s.status_reject, s.isreject, 
+              s.menu_rev, s.user_reject, s.history, s.image, s.date_img, s.id_doc, s.user_rev, 
+              s.pic_aset, s.nilai_buku, s.nilai_acquis, s.accum_dep, s.id_applicant, s.periode_stock, 
+              s.start_stock, s.end_stock, s.type_asset, s.createdAt, s.updatedAt
+            FROM stocks s
+            WHERE s.kode_plant IN (${kodePlantList})
+              AND s.no_stock IS NOT NULL
+              AND s.status_form IS NOT NULL
+              ${timeCondition}
+              AND (
+                s.no_stock LIKE ? OR
+                s.area LIKE ? OR
+                s.kode_plant LIKE ? OR
+                s.no_asset LIKE ? OR
+                s.deskripsi LIKE ? OR
+                s.keterangan LIKE ? OR
+                s.kondisi LIKE ? OR
+                s.grouping LIKE ?
+              )
+            GROUP BY s.no_stock
+            ORDER BY s.${sortValue} ASC
+            LIMIT ? OFFSET ?
+          `
+
+            const searchParam = `%${searchValue}%`
+
+            const stockResult = await sequelize.query(stockQuery, {
+              replacements: [
+                searchParam, searchParam, searchParam, searchParam,
+                searchParam, searchParam, searchParam, searchParam,
+                limit, offset
+              ],
+              type: sequelize.QueryTypes.SELECT
+            })
+
+            // Find asset
+            const assetQuery = `
+            SELECT id, kode_plant, cost_center, no_asset, grouping
+            FROM asset_stocks
+            WHERE kode_plant IN (${kodePlantList})
+              AND grouping IS NOT NULL
+          `
+
+            const cekAset = await sequelize.query(assetQuery, {
+              type: sequelize.QueryTypes.SELECT
+            })
+
+            // Get related data for each stock
+            for (let i = 0; i < stockResult.length; i++) {
+            // Get pict
+              const pictQuery = 'SELECT * FROM paths WHERE no_asset = ?'
+              stockResult[i].pict = await sequelize.query(pictQuery, {
+                replacements: [stockResult[i].no_asset],
+                type: sequelize.QueryTypes.SELECT
+              })
+
+              // Get appForm
+              const ttdQuery = 'SELECT * FROM ttds WHERE no_doc = ? ORDER BY id DESC'
+              stockResult[i].appForm = await sequelize.query(ttdQuery, {
+                replacements: [stockResult[i].no_stock],
+                type: sequelize.QueryTypes.SELECT
+              })
+
+              // Get depo
+              const depoQuery = 'SELECT * FROM depos WHERE kode_plant = ? LIMIT 1'
+              const depoResult = await sequelize.query(depoQuery, {
+                replacements: [stockResult[i].kode_plant],
+                type: sequelize.QueryTypes.SELECT
+              })
+              stockResult[i].depo = depoResult.length > 0 ? depoResult[0] : null
+            }
+
+            const result = {
+              rows: stockResult,
+              count: stockResult.length
+            }
+
+            const pageInfo = pagination('/stock/get', req.query, page, limit, result.count)
+            return response(res, 'list stock', { result, pageInfo, dataDepo: findDepo, dataAset: cekAset })
+          } else {
+            return response(res, 'failed get data stock', {}, 404, false)
+          }
+        } else {
+        // Query for admin/super level
+          const offset = (page - 1) * limit
+          const timeCondition = timeVal1 === 'all'
+            ? ''
+            : `AND s.tanggalStock >= '${timeV1.format('YYYY-MM-DD')}' AND s.tanggalStock < '${timeV2.format('YYYY-MM-DD')}'`
+
+          const statusCondition = status === 'available'
+            ? 's.status_form = 9'
+            : status === 'selesai'
+              ? 's.status_form = 8'
+              : status === 'reject'
+                ? 's.status_reject = 1'
+                : 's.no_stock IS NOT NULL'
+
+          const stockQuery = `
+          SELECT 
+            s.id, s.kode_plant, s.area, s.no_asset, s.deskripsi, s.merk, s.satuan, s.unit, 
+            s.kondisi, s.lokasi, s.grouping, s.keterangan, s.no_stock, s.status_app, s.status_doc, 
+            s.status_form, s.tanggalStock, s.status_fisik, s.reason, s.status_reject, s.isreject, 
+            s.menu_rev, s.user_reject, s.history, s.image, s.date_img, s.id_doc, s.user_rev, 
+            s.pic_aset, s.nilai_buku, s.nilai_acquis, s.accum_dep, s.id_applicant, s.periode_stock, 
+            s.start_stock, s.end_stock, s.type_asset, s.createdAt, s.updatedAt
+          FROM stocks s
+          WHERE ${statusCondition}
+            AND s.no_stock IS NOT NULL
+            AND s.status_form IS NOT NULL
+            ${timeCondition}
+            AND (
+              s.no_stock LIKE ? OR
+              s.area LIKE ? OR
+              s.kode_plant LIKE ? OR
+              s.no_asset LIKE ? OR
+              s.deskripsi LIKE ? OR
+              s.keterangan LIKE ? OR
+              s.kondisi LIKE ? OR
+              s.grouping LIKE ?
+            )
+          GROUP BY s.no_stock
+          ORDER BY s.${sortValue} ASC
+          LIMIT ? OFFSET ?
+        `
+
+          const searchParam = `%${searchValue}%`
+
+          const stockResult = await sequelize.query(stockQuery, {
+            replacements: [
+              searchParam, searchParam, searchParam, searchParam,
+              searchParam, searchParam, searchParam, searchParam,
+              limit, offset
+            ],
+            type: sequelize.QueryTypes.SELECT
+          })
+
+          // Count query
+          const countQuery = `
+          SELECT COUNT(DISTINCT s.no_stock) as total
+          FROM stocks s
+          WHERE ${statusCondition}
+            AND s.no_stock IS NOT NULL
+            AND s.status_form IS NOT NULL
+            ${timeCondition}
+            AND (
+              s.no_stock LIKE ? OR
+              s.area LIKE ? OR
+              s.kode_plant LIKE ? OR
+              s.no_asset LIKE ? OR
+              s.deskripsi LIKE ? OR
+              s.keterangan LIKE ? OR
+              s.kondisi LIKE ? OR
+              s.grouping LIKE ?
+            )
+        `
+
+          const countResult = await sequelize.query(countQuery, {
+            replacements: [
+              searchParam, searchParam, searchParam, searchParam,
+              searchParam, searchParam, searchParam, searchParam
+            ],
+            type: sequelize.QueryTypes.SELECT
+          })
+
+          // Find all assets
+          const assetQuery = `
+          SELECT id, kode_plant, cost_center, no_asset, grouping
+          FROM asset_stocks
+          WHERE grouping IS NOT NULL
+        `
+
+          const findAset = await sequelize.query(assetQuery, {
+            type: sequelize.QueryTypes.SELECT
+          })
+
+          // Find all depo
+          const findDepoQuery = 'SELECT * FROM depos'
+          const findDepo = await sequelize.query(findDepoQuery, {
+            type: sequelize.QueryTypes.SELECT
+          })
+
+          // Get related data for each stock
+          for (let i = 0; i < stockResult.length; i++) {
+          // Get pict
+            const pictQuery = 'SELECT * FROM paths WHERE no_asset = ?'
+            stockResult[i].pict = await sequelize.query(pictQuery, {
+              replacements: [stockResult[i].no_asset],
+              type: sequelize.QueryTypes.SELECT
+            })
+
+            // Get appForm
+            const ttdQuery = 'SELECT * FROM ttds WHERE no_doc = ? ORDER BY id DESC'
+            stockResult[i].appForm = await sequelize.query(ttdQuery, {
+              replacements: [stockResult[i].no_stock],
+              type: sequelize.QueryTypes.SELECT
+            })
+
+            // Get depo
+            const depoQuery = 'SELECT * FROM depos WHERE kode_plant = ? LIMIT 1'
+            const depoResult = await sequelize.query(depoQuery, {
+              replacements: [stockResult[i].kode_plant],
+              type: sequelize.QueryTypes.SELECT
+            })
+            stockResult[i].depo = depoResult.length > 0 ? depoResult[0] : null
+          }
+
+          const result = {
+            rows: stockResult,
+            count: countResult[0].total
+          }
+
+          const pageInfo = pagination('/stock/get', req.query, page, limit, result.count)
+          return response(res, 'list stock', { result, pageInfo, dataDepo: findDepo, dataAset: findAset })
         }
       } else {
         return response(res, 'Buat clossing untuk stock opname terlebih dahulu', {}, 400, false)
@@ -3076,6 +3518,29 @@ module.exports = {
         return response(res, 'success update periode stock opname')
       } else {
         return response(res, 'failed update periode stock opname', {}, 400, false)
+      }
+    } catch (error) {
+      return response(res, error.message, {}, 500, false)
+    }
+  },
+  updateClear: async (req, res) => {
+    try {
+      const { listId, type } = req.body
+      if (listId.length > 0) {
+        const cek = []
+        for (let i = 0; i < listId.length; i++) {
+          const data = {
+            clear_flag: type
+          }
+          const findData = await stock.findByPk(listId[i])
+          if (findData) {
+            await findData.update(data)
+            cek.push(findData)
+          }
+        }
+        return response(res, 'success update clear flag', { result: cek })
+      } else {
+        return response(res, 'failed update clear flag, length list id is 0', {}, 400, false)
       }
     } catch (error) {
       return response(res, error.message, {}, 500, false)

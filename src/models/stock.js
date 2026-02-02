@@ -79,7 +79,8 @@ module.exports = (sequelize, DataTypes) => {
     periode_stock: DataTypes.DATE,
     start_stock: DataTypes.TINYINT,
     end_stock: DataTypes.TINYINT,
-    type_asset: DataTypes.STRING
+    type_asset: DataTypes.STRING,
+    clear_flag: DataTypes.STRING
   }, {
     sequelize,
     modelName: 'stock'
