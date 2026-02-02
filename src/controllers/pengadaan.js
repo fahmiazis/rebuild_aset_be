@@ -721,7 +721,7 @@ module.exports = {
   },
   updateCart: async (req, res) => {
     try {
-      const kode = req.user.kode
+      // const kode = req.user.kode
       const id = req.params.id
       const schema = joi.object({
         nama: joi.string().required(),
@@ -742,10 +742,11 @@ module.exports = {
       if (error) {
         return response(res, 'Error', { error: error.message }, 404, false)
       } else {
+        const findData = await pengadaan.findByPk(id)
         const findIo = await pengadaan.findAll({
           where: {
             [Op.and]: [
-              { kode_plant: kode },
+              { kode_plant: findData.kode_plant },
               { nama: results.nama }
             ],
             status_form: null,
@@ -762,7 +763,6 @@ module.exports = {
             qty: results.qty,
             price: results.price.replace(/[^a-z0-9-]/g, ''),
             kategori: results.kategori,
-            kode_plant: kode || 'HO',
             tipe: results.tipe,
             jenis: results.jenis,
             no_ref: results.no_ref.replace(/_/g, '/'),

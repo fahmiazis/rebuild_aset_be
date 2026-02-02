@@ -2726,7 +2726,7 @@ module.exports = {
             pic_aset: fullname,
             history: `${findMut[i].history}, submit eksekusi mutasi by ${fullname} at ${moment().format('DD/MM/YYYY h:mm:ss a')}`
           }
-          if (findMut[i].no_mutasi === '0001/P175/WANGON/XII/2025-MTI' || (findMut.doc_sap !== null && findMut.doc_sap !== '' && findMut.doc_sap !== '')) {
+          if ((findMut[i].doc_sap !== null && findMut[i].doc_sap !== undefined && findMut[i].doc_sap !== '' && findMut[i].doc_sap.length > 5)) {
             const findData = await mutasi.findByPk(findMut[i].id)
             const findAsset = await asset.findOne({
               where: {
