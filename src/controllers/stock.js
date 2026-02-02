@@ -1202,7 +1202,7 @@ module.exports = {
       return response(res, error.message, {}, 500, false)
     }
   },
-  getStockAll: async (req, res) => {
+  getStockAllOld: async (req, res) => {
     try {
       let { limit, page, search, sort, group, status, time1, time2 } = req.query
       const kode = req.user.kode
@@ -1508,7 +1508,7 @@ module.exports = {
       return response(res, error.message, {}, 500, false)
     }
   },
-  getStockAllNew: async (req, res) => {
+  getStockAll: async (req, res) => {
     try {
       let { limit, page, search, sort, group, status, time1, time2 } = req.query
       const kode = req.user.kode
