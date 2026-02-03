@@ -1,4 +1,4 @@
-const { clossing, resmail, tempmail, ttd, role, depo, user, pengadaan, disposal, mutasi, stock, role_user, detail_item } = require('../models') // eslint-disable-line
+const { assettemp, clossing, resmail, tempmail, ttd, role, depo, user, pengadaan, disposal, mutasi, stock, role_user, detail_item } = require('../models') // eslint-disable-line
 const joi = require('joi')
 const { Op } = require('sequelize')
 const response = require('../helpers/response')
@@ -4338,27 +4338,51 @@ module.exports = {
               let tableTd = ''
               const dataTo = nameTo === undefined ? '' : nameTo
               const subjectFinal = `(${dataTo}) ${subject}`
-              for (let i = 0; i < (tipe === 'stock' && proses === 'reminder' ? listData.length : tipe === 'stock' && proses !== 'reminder' ? 1 : findData.length); i++) {
-                const data = findData[i]
+              let dataTemp = []
+              const cekStat = parseInt(findData[0].status_form)
+              if (tipe === 'pengadaan' && (cekStat === 8 || cekStat === 9)) {
+                dataTemp = await assettemp.findAll({
+                  where: {
+                    no_pengadaan: no
+                  }
+                })
+              }
+              const dataLoop = tipe === 'stock' && proses === 'reminder'
+                ? listData.length
+                : tipe === 'stock' && proses !== 'reminder'
+                  ? 1
+                  : tipe === 'pengadaan' && dataTemp.length > 0
+                    ? dataTemp.length
+                    : findData.length
+              for (let i = 0; i < dataLoop; i++) {
+                const data = dataTemp.length > 0 ? dataTemp[i] : findData[i]
+                let dataDepo = {}
+                if (dataTemp.length > 0) {
+                  dataDepo = await depo.findOne({
+                    where: {
+                      kode_plant: dataTemp[i].kode_plant
+                    }
+                  })
+                }
                 const dateData = tipe === 'pengadaan' ? data.tglIo : tipe === 'disposal' ? data.tanggalDis : tipe === 'mutasi' ? data.tanggalMut : tipe === 'user' ? data.updatedAt : data.tanggalStock
-                // if (tipe !== 'vendor' && proses === 'reject perbaikan' && listData !== undefined && listData.length > 0) {
-                //   if (listData.find((item) => parseInt(item) === parseInt(data.id)) !== undefined) {
-                //     const element = `
-                //     <tr>
-                //       <th>${findData[i].no_transaksi}</th>
-                //       <th>${findData[i].cost_center}</th>
-                //       <th>${findData[i].area}</th>
-                //       <th>${findData[i].no_coa}</th>
-                //       <th>${findData[i].sub_coa}</th>
-                //       <th>${findData[i].keterangan || findData[i].uraian}</th>
-                //       <th>${moment(dateData || moment()).format('DD MMMM YYYY')}</th>
-                //     </tr>`
-                //     tableTd = tableTd + element
-                //     cekList.push(listData.find((item) => parseInt(item) === parseInt(data.id)))
-                //   }
-                // } else {
-                const element = tipe === 'pengadaan'
+                const element = dataTemp.length > 0
                   ? `
+                    <tr>
+                      <td>${i + 1}</td>
+                      <td>${findData[0].no_pengadaan}</td>
+                      <td>${findData[0].nama}</td>
+                      <td>${dataTemp[i].no_asset}</td>
+                      <td>${dataDepo.cost_center}</td>
+                      <td>${dataTemp[i].no_io}</td>
+                      <td>${findData[0].kategori}</td>
+                      <td>${findData[0].tipe === 'gudang' ? 'Sewa Gudang' : 'Barang'}</td>
+                      <td>${findData[0].price.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.')}</td>
+                      <td>${findData[0].qty}</td>
+                      <td>${findData[0].isAsset === 'false' ? 'Non Aset' : findData[0].isAsset === 'true' ? 'Aset' : 'Belum Teridentifikasi'}</td>
+                      <td>${moment(dateData || moment()).format('DD MMMM YYYY')}</td>
+                    </tr>`
+                  : tipe === 'pengadaan'
+                    ? `
                     <tr>
                       <td>${i + 1}</td>
                       <td>${findData[i].no_pengadaan}</td>
@@ -4370,85 +4394,101 @@ module.exports = {
                       <td>${findData[i].isAsset === 'false' ? 'Non Aset' : findData[i].isAsset === 'true' ? 'Aset' : 'Belum Teridentifikasi'}</td>
                       <td>${moment(dateData || moment()).format('DD MMMM YYYY')}</td>
                     </tr>`
-                  : tipe === 'stock' && proses !== 'reminder'
-                    ? `
-                  <tr>
-                    <td>1</td>
-                    <td>${findData[0].no_stock}</td>
-                    <td>${findData[0].kode_plant}</td>
-                    <td>${findData[0].area}</td>
-                    <td>${moment(findData[0].tanggalStock).format('DD MMMM YYYY')}</td>
-                  </tr>`
-                    : tipe === 'stock' && proses === 'reminder'
+                    : tipe === 'stock' && proses !== 'reminder'
                       ? `
-                  <tr>
-                    <td>${listData[i].no_asset}</td>
-                    <td>${level === 5 || level === 9 ? listData[i].nama_asset : listData[i].deskripsi}</td>
-                    <td>${listData[i].merk}</td>
-                    <td>${listData[i].satuan}</td>
-                    <td>${listData[i].unit}</td>
-                    <td>${listData[i].lokasi}</td>
-                    <td>${listData[i].status_fisik}</td>
-                    <td>${listData[i].kondisi}</td>
-                    <td>${listData[i].grouping}</td>
-                    <td>${listData[i].keterangan}</td>
-                  </tr>`
-                      : tipe === 'mutasi'
-                        ? `
-                      <tr>
-                        <td>${findData[i].no_mutasi}</td>
-                        <td>${findData[i].no_asset}</td>
-                        <td>${findData[i].nama_asset}</td>
-                        <td>${findData[i].area}</td>
-                        <td>${findData[i].cost_center}</td>
-                        <td>${findData[i].area_rec}</td>
-                        <td>${findData[i].cost_center_rec}</td>
-                        <td>${moment(findData[i].tanggalMut).format('DD MMMM YYYY')}</td>
-                      </tr>`
-                        : tipe === 'disposal' || tipe === 'persetujuan'
-                          ? `
                         <tr>
-                          <td>${findData[i].no_disposal}</td>
-                          <td>${findData[i].nilai_jual === 0 || findData[i].nilai_jual === '0' ? 'Pemusnahan' : 'Penjualan'}</td>
-                          <td>${findData[i].no_asset}</td>
-                          <td>${findData[i].nama_asset}</td>
-                          <td>${findData[i].cost_center}</td>
-                          <td>${findData[i].area}</td>
-                          <td>${moment(tipe === 'persetujuan' ? findData[i].date_persetujuan : findData[i].tanggalDis).format('DD MMMM YYYY')}</td>
+                          <td>1</td>
+                          <td>${findData[0].no_stock}</td>
+                          <td>${findData[0].kode_plant}</td>
+                          <td>${findData[0].area}</td>
+                          <td>${moment(findData[0].tanggalStock).format('DD MMMM YYYY')}</td>
                         </tr>`
-                          : tipe === 'user'
-                            ? `
+                      : tipe === 'stock' && proses === 'reminder'
+                        ? `
                           <tr>
-                            <td>${findData[i].username}</td>
-                            <td>${findData[i].fullname}</td>
-                            <td>${findData[i].nik}</td>
-                            <td>${findData[i].mpn_number}</td>
-                            <td>${findData[i].email}</td>
-                            <td>${
-                              findAllRole.find(item => item.nomor == findData[i].request_level) === undefined // eslint-disable-line
-                                ? findData[i].request_level // eslint-disable-line
-                                : findAllRole.find(item => item.nomor == findData[i].request_level).name// eslint-disable-line
-} 
-                            </td>
-                            <td>${findData[i].request_kode}</td>
-                            <td>${moment().format('DD MMMM YYYY')}</td>
+                            <td>${listData[i].no_asset}</td>
+                            <td>${level === 5 || level === 9 ? listData[i].nama_asset : listData[i].deskripsi}</td>
+                            <td>${listData[i].merk}</td>
+                            <td>${listData[i].satuan}</td>
+                            <td>${listData[i].unit}</td>
+                            <td>${listData[i].lokasi}</td>
+                            <td>${listData[i].status_fisik}</td>
+                            <td>${listData[i].kondisi}</td>
+                            <td>${listData[i].grouping}</td>
+                            <td>${listData[i].keterangan}</td>
                           </tr>`
-                            : `
+                        : tipe === 'mutasi'
+                          ? `
                             <tr>
-                              <th>${findData[i].no_transaksi}</th>
-                              <th>${findData[i].cost_center}</th>
-                              <th>${findData[i].area}</th>
-                              <th>${findData[i].no_coa}</th>
-                              <th>${findData[i].sub_coa}</th>
-                              <th>${findData[i].keterangan || findData[i].uraian}</th>
-                              <th>${moment(dateData || moment()).format('DD MMMM YYYY')}</th>
+                              <td>${findData[i].no_mutasi}</td>
+                              <td>${findData[i].no_asset}</td>
+                              <td>${findData[i].nama_asset}</td>
+                              <td>${findData[i].area}</td>
+                              <td>${findData[i].cost_center}</td>
+                              <td>${findData[i].area_rec}</td>
+                              <td>${findData[i].cost_center_rec}</td>
+                              <td>${moment(findData[i].tanggalMut).format('DD MMMM YYYY')}</td>
                             </tr>`
+                          : tipe === 'disposal' || tipe === 'persetujuan'
+                            ? `
+                              <tr>
+                                <td>${findData[i].no_disposal}</td>
+                                <td>${findData[i].nilai_jual === 0 || findData[i].nilai_jual === '0' ? 'Pemusnahan' : 'Penjualan'}</td>
+                                <td>${findData[i].no_asset}</td>
+                                <td>${findData[i].nama_asset}</td>
+                                <td>${findData[i].cost_center}</td>
+                                <td>${findData[i].area}</td>
+                                <td>${moment(tipe === 'persetujuan' ? findData[i].date_persetujuan : findData[i].tanggalDis).format('DD MMMM YYYY')}</td>
+                              </tr>`
+                            : tipe === 'user'
+                              ? `
+                                  <tr>
+                                    <td>${findData[i].username}</td>
+                                    <td>${findData[i].fullname}</td>
+                                    <td>${findData[i].nik}</td>
+                                    <td>${findData[i].mpn_number}</td>
+                                    <td>${findData[i].email}</td>
+                                    <td>${
+                                      findAllRole.find(item => item.nomor == findData[i].request_level) === undefined // eslint-disable-line
+                                        ? findData[i].request_level // eslint-disable-line
+                                        : findAllRole.find(item => item.nomor == findData[i].request_level).name// eslint-disable-line
+} 
+                                    </td>
+                                    <td>${findData[i].request_kode}</td>
+                                    <td>${moment().format('DD MMMM YYYY')}</td>
+                                  </tr>`
+                              : `
+                                <tr>
+                                  <th>${findData[i].no_transaksi}</th>
+                                  <th>${findData[i].cost_center}</th>
+                                  <th>${findData[i].area}</th>
+                                  <th>${findData[i].no_coa}</th>
+                                  <th>${findData[i].sub_coa}</th>
+                                  <th>${findData[i].keterangan || findData[i].uraian}</th>
+                                  <th>${moment(dateData || moment()).format('DD MMMM YYYY')}</th>
+                                </tr>`
                 tableTd = tableTd + element
                 cekNon.push(data)
               // }
               }
-              const tabletr = tipe === 'pengadaan'
+              const tabletr = dataTemp.length > 0
                 ? `
+                <tr>
+                  <th>No</th>
+                  <th>NO.AJUAN</th>
+                  <th>NAMA ASSET</th>
+                  <th>NO ASSET</th>
+                  <th>COST CENTER</th>
+                  <th>NO IO</th>
+                  <th>KATEGORI</th>
+                  <th>TIPE</th>
+                  <th>PRICE</th>
+                  <th>KUANTITAS</th>
+                  <th>STATUS ASET</th>
+                  <th>TANGGAL AJUAN</th>
+              </tr>`
+                : tipe === 'pengadaan'
+                  ? `
                 <tr>
                   <th>No</th>
                   <th>NO.AJUAN</th>
@@ -4460,8 +4500,8 @@ module.exports = {
                   <th>STATUS ASET</th>
                   <th>TANGGAL AJUAN</th>
               </tr>`
-                : tipe === 'stock' && proses !== 'reminder'
-                  ? `
+                  : tipe === 'stock' && proses !== 'reminder'
+                    ? `
                 <tr>
                   <th>No</th>
                   <th>No Stock Opname</th>
@@ -4469,8 +4509,8 @@ module.exports = {
                   <th>Area</th>
                   <th>Tanggal Stock Opname</th>
                 </tr>`
-                  : tipe === 'stock' && proses === 'reminder'
-                    ? `
+                    : tipe === 'stock' && proses === 'reminder'
+                      ? `
                 <tr>
                   <th>NO. ASET</th>
                   <th>DESKRIPSI</th>
@@ -4483,8 +4523,8 @@ module.exports = {
                   <th>STATUS ASET</th>
                   <th>KETERANGAN</th>
                 </tr>`
-                    : tipe === 'mutasi'
-                      ? `
+                      : tipe === 'mutasi'
+                        ? `
                   <tr>
                     <th>No Mutasi</th>
                     <th>No Asset</th>
@@ -4495,8 +4535,8 @@ module.exports = {
                     <th>Cost Ctr Penerima</th>
                     <th>TANGGAL AJUAN</th>
                   </tr>`
-                      : tipe === 'disposal' || tipe === 'persetujuan'
-                        ? `
+                        : tipe === 'disposal' || tipe === 'persetujuan'
+                          ? `
                     <tr>
                       <th>No Disposal</th>
                       <th>Tipe</th>
@@ -4506,8 +4546,8 @@ module.exports = {
                       <th>Cabang / Depo</th>
                       <th>Tgl ${tipe === 'persetujuan' ? 'Persetujuan' : 'Ajuan'}</th>
                     </tr>`
-                        : tipe === 'user'
-                          ? `
+                          : tipe === 'user'
+                            ? `
                         <tr>
                           <th>USER NAME</th>
                           <th>FULL NAME</th>
@@ -4518,7 +4558,7 @@ module.exports = {
                           <th>KODE</th>
                           <th>TGL REQUEST</th>
                         </tr>`
-                          : `
+                            : `
                         <tr>
                           <th>NO.AJUAN</th>
                           <th>COST CENTRE</th>
@@ -4531,12 +4571,12 @@ module.exports = {
               const mailOptions = {
                 from: 'noreply_aset@pinusmerahabadi.co.id',
                 replyTo: 'noreply_aset@pinusmerahabadi.co.id',
-                to: `${to}`,
-                cc: `${cc.split(',')}, noreplyofr@gmail.com, yuda.firmansyah@pinusmerahabadi.co.id, neng_rina@pinusmerahabadi.co.id, pmaho_asset1@pinusmerahabadi.co.id, pmaho_asset2@pinusmerahabadi.co.id`,
+                // to: `${to}`,
+                // cc: `${cc.split(',')}, noreplyofr@gmail.com, yuda.firmansyah@pinusmerahabadi.co.id, neng_rina@pinusmerahabadi.co.id, pmaho_asset1@pinusmerahabadi.co.id, pmaho_asset2@pinusmerahabadi.co.id`,
                 // to: 'neng_rina@pinusmerahabadi.co.id',
                 // cc: 'pmaho_asset1@pinusmerahabadi.co.id, fahmi_aziz@pinusmerahabadi.co.id, noreplyofr@gmail.com',
-                // to: 'noreplyofr@gmail.com',
-                // cc: 'fahmi_aziz@pinusmerahabadi.co.id, fahmiazis797@gmail.com',
+                to: 'noreplyofr@gmail.com',
+                cc: 'fahmi_aziz@pinusmerahabadi.co.id, fahmiazis797@gmail.com',
                 subject: `${subjectFinal}`,
                 html: `
                   <head>
